@@ -1,0 +1,131 @@
+// Web Audio API — suara keras "solve"/"first blood" tanpa file audio.
+// Unlock audio pada klik pertama (persyaratan browser). Mute + volume lokal.
+
+const MUTE_KEY = "ctf_mute";
+const VOL_KEY = "ctf_volume";
+const UNLOCKED_KEY = "ctf_audio_unlocked";
+
+let ctx: AudioContext | null = null;
+let unlocked = false;
+
+export function isBrowser() {
+  return typeof window !== "undefined";
+}
+
+export function getMuted(): boolean {
+  if (!isBrowser()) return false;
+  return window.localStorage.getItem(MUTE_KEY) === "1";
+}
+export function setMuted(m: boolean) {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(MUTE_KEY, m ? "1" : "0");
+}
+
+export function getVolume(): number {
+  if (!isBrowser()) return 0.9;
+  const v = Number.parseFloat(window.localStorage.getItem(VOL_KEY) ?? "0.9");
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.9;
+}
+export function setVolume(v: number) {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(VOL_KEY, String(Math.min(1, Math.max(0, v))));
+}
+
+export function isAudioUnlocked(): boolean {
+  if (!isBrowser()) return false;
+  return unlocked || window.localStorage.getItem(UNLOCKED_KEY) === "1";
+}
+
+function ensureCtx(): AudioContext | null {
+  if (!isBrowser()) return null;
+  if (!ctx) {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+  }
+  return ctx;
+}
+
+/** Unlock audio; panggil dari handler klik pertama. */
+export async function unlockAudio(): Promise<boolean> {
+  const c = ensureCtx();
+  if (!c) return false;
+  try {
+    if (c.state === "suspended") await c.resume();
+    // tick sunyi untuk memuaskan autoplay policy
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    gain.gain.value = 0;
+    osc.connect(gain).connect(c.destination);
+    osc.start();
+    osc.stop(c.currentTime + 0.01);
+    unlocked = true;
+    window.localStorage.setItem(UNLOCKED_KEY, "1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+interface ToneOpts {
+  freq: number;
+  start: number; // detik offset
+  dur: number;
+  type?: OscillatorType;
+  gain?: number;
+}
+
+function tone(c: AudioContext, master: GainNode, opts: ToneOpts) {
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = opts.type ?? "sine";
+  osc.frequency.value = opts.freq;
+  const t0 = c.currentTime + opts.start;
+  const peak = opts.gain ?? 0.8;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.dur);
+  osc.connect(g).connect(master);
+  osc.start(t0);
+  osc.stop(t0 + opts.dur + 0.02);
+}
+
+/** Suara keras "solve". loud=true untuk first blood (lebih keras + efek ekstra). */
+export function playSolve(loud = false) {
+  if (!isBrowser() || getMuted()) return;
+  const c = ensureCtx();
+  if (!c) return;
+  if (c.state === "suspended") void c.resume();
+
+  const vol = getVolume();
+  const master = c.createGain();
+  // keras! (tetap di bawah clipping)
+  master.gain.value = loud ? Math.min(1, vol * 1.0) : Math.min(1, vol * 0.85);
+  master.connect(c.destination);
+
+  if (loud) {
+    // First blood: arpeggio naik + nada rendah + bell
+    tone(c, master, { freq: 130, start: 0, dur: 0.25, type: "sawtooth", gain: 0.5 });
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((f, i) => tone(c, master, { freq: f, start: 0.05 + i * 0.08, dur: 0.35, type: "triangle", gain: 0.85 }));
+    tone(c, master, { freq: 1567.98, start: 0.45, dur: 0.5, type: "sine", gain: 0.9 });
+    tone(c, master, { freq: 2093, start: 0.5, dur: 0.45, type: "sine", gain: 0.7 });
+  } else {
+    // Solve: dua nada ceria
+    tone(c, master, { freq: 659.25, start: 0, dur: 0.18, type: "square", gain: 0.6 });
+    tone(c, master, { freq: 987.77, start: 0.12, dur: 0.3, type: "triangle", gain: 0.8 });
+  }
+}
+
+/** Suara notifikasi umum (challenge_updated / clue_added). */
+export function playNotice() {
+  if (!isBrowser() || getMuted()) return;
+  const c = ensureCtx();
+  if (!c) return;
+  if (c.state === "suspended") void c.resume();
+  const master = c.createGain();
+  master.gain.value = Math.min(1, getVolume() * 0.5);
+  master.connect(c.destination);
+  tone(c, master, { freq: 880, start: 0, dur: 0.12, type: "sine", gain: 0.5 });
+  tone(c, master, { freq: 1174.66, start: 0.1, dur: 0.18, type: "sine", gain: 0.5 });
+}
