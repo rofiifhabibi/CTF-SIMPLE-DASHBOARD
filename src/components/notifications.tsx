@@ -13,6 +13,7 @@ import {
   unlockAudio,
 } from "@/lib/audio";
 import { useFeed } from "@/lib/use-feed";
+import { BloodDrop, Bulb, Confetti, X } from "@/components/icons";
 
 export interface Toast {
   id: string;
@@ -48,9 +49,9 @@ function describe(e: CTFEvent): { kind: Toast["kind"]; title: string; message: s
   const title = p.challengeTitle ?? "Challenge";
   switch (e.type) {
     case "first_blood":
-      return { kind: "first_blood", title: `🩸 FIRST BLOOD — ${p.userName ?? "?"}`, message: `${p.userName} pertama menyelesaikan "${title}"!` };
+      return { kind: "first_blood", title: `FIRST BLOOD — ${p.userName ?? "?"}`, message: `${p.userName} pertama menyelesaikan "${title}"!` };
     case "solve":
-      return { kind: "solve", title: `🎉 Ada yang solve!`, message: `${p.userName ?? "Seseorang"} menyelesaikan "${title}".` };
+      return { kind: "solve", title: `Ada yang solve!`, message: `${p.userName ?? "Seseorang"} menyelesaikan "${title}".` };
     case "challenge_created":
       return { kind: "notice", title: "Challenge baru!", message: `"${title}" baru saja ditambahkan.` };
     case "challenge_updated":
@@ -159,6 +160,9 @@ function NotificationViewport({ toasts, onDismiss }: { toasts: Toast[]; onDismis
             ].join(" ")}
           >
             <div className="flex items-start gap-3">
+              <span className="mt-0.5 shrink-0 text-ink-soft">
+                {t.kind === "first_blood" ? <BloodDrop size={18} /> : t.kind === "solve" ? <Confetti size={18} /> : <Bulb size={18} />}
+              </span>
               <div className="min-w-0 flex-1">
                 <p className="font-display text-sm font-bold text-ink">{t.title}</p>
                 <p className="text-sm text-ink-soft">{t.message}</p>
@@ -168,7 +172,7 @@ function NotificationViewport({ toasts, onDismiss }: { toasts: Toast[]; onDismis
                 className="rounded-full px-2 text-ink-soft hover:bg-black/5"
                 aria-label="Tutup notifikasi"
               >
-                ✕
+                <X size={16} />
               </button>
             </div>
           </div>

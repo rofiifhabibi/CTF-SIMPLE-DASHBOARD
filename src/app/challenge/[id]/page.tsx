@@ -11,6 +11,7 @@ import { FirstBloodBadge } from "@/components/first-blood-badge";
 import { FlagInput } from "@/components/flag-input";
 import { ClueList } from "@/components/clue-list";
 import { AttachmentList } from "@/components/attachment-list";
+import { ArrowLeft, Bulb, CheckCircle, Note, Paperclip, Puzzle, Wrong } from "@/components/icons";
 
 const DIFF_LABEL: Record<string, string> = { easy: "Gampang", medium: "Sedang", hard: "Sulit" };
 
@@ -42,7 +43,7 @@ export default function ChallengePage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-6">
       <div className="mb-4 flex items-center justify-between">
-        <Link href="/" className="font-bold text-coral underline">← Kembali ke dashboard</Link>
+        <Link href="/" className="inline-flex items-center gap-1 font-bold text-coral underline"><ArrowLeft size={16} /> Kembali ke dashboard</Link>
         <SoundToggle />
       </div>
 
@@ -50,7 +51,7 @@ export default function ChallengePage() {
         <p className="text-ink-soft">Memuat...</p>
       ) : notFound || !challenge ? (
         <div className="rounded-3xl border-2 border-dashed border-ink/20 bg-paper p-8 text-center">
-          <div className="text-4xl" aria-hidden>🙈</div>
+          <div className="text-ink-soft"><Wrong size={42} /></div>
           <p className="mt-2 font-display font-bold text-ink">Challenge tidak ditemukan</p>
         </div>
       ) : (
@@ -64,23 +65,23 @@ export default function ChallengePage() {
             <h1 className="font-display text-2xl font-bold text-ink">{challenge.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <FirstBloodBadge firstBlood={challenge.firstBlood} />
-              <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-ink-soft">🧩 {challenge.solverCount} solver</span>
-              {challenge.solvedByMe && <span className="rounded-full bg-success px-2 py-0.5 text-xs font-bold text-ink">✅ Kamu sudah solve</span>}
+              <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-ink-soft"><span className="inline-flex items-center gap-1"><Puzzle size={12} /> {challenge.solverCount} solver</span></span>
+              {challenge.solvedByMe && <span className="rounded-full bg-success px-2 py-0.5 text-xs font-bold text-ink"><span className="inline-flex items-center gap-1"><CheckCircle size={12} /> Kamu sudah solve</span></span>}
             </div>
           </header>
 
           <section className="rounded-3xl border-2 border-ink/10 bg-paper p-5 shadow-chunky-sm">
-            <h2 className="mb-2 font-display font-bold text-ink">📝 Info</h2>
+            <h2 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><Note size={18} /> Info</h2>
             <p className="whitespace-pre-wrap text-sm text-ink">{challenge.description || "Tidak ada deskripsi."}</p>
           </section>
 
           <section className="rounded-3xl border-2 border-ink/10 bg-paper p-5 shadow-chunky-sm">
-            <h2 className="mb-2 font-display font-bold text-ink">💡 Clue</h2>
+            <h2 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><Bulb size={18} /> Clue</h2>
             <ClueList clues={challenge.clues} />
           </section>
 
           <section className="rounded-3xl border-2 border-ink/10 bg-paper p-5 shadow-chunky-sm">
-            <h2 className="mb-2 font-display font-bold text-ink">📎 Attachment</h2>
+            <h2 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><Paperclip size={18} /> Attachment</h2>
             <AttachmentList attachments={challenge.attachments} />
           </section>
 

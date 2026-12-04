@@ -8,6 +8,7 @@ import { SoundToggle } from "@/components/sound-toggle";
 import { ChallengeCard } from "@/components/challenge-card";
 import { SolveFeed } from "@/components/solve-feed";
 import { PodiumSection } from "@/components/podium";
+import { Puzzle, Rocket } from "@/components/icons";
 
 export default function Home() {
   const [identity, setIdentity] = useState<Identity | null>(null);
@@ -88,7 +89,7 @@ function NameEntry({ onEnter }: { onEnter: (id: Identity) => void }) {
             disabled={busy}
             className="w-full rounded-2xl border-2 border-ink/20 bg-coral px-4 py-3 font-display text-lg font-bold text-white shadow-chunky hover:opacity-90 disabled:opacity-60"
           >
-            {busy ? "Masuk..." : "Masuk 🚀"}
+            {busy ? "Masuk..." : <span className="inline-flex items-center gap-2">Masuk <Rocket size={18} /></span>}
           </button>
           {err && <p role="alert" className="text-sm font-bold text-coral">{err}</p>}
         </form>
@@ -151,7 +152,7 @@ function Dashboard({
             <p className="text-ink-soft">Memuat challenge...</p>
           ) : challenges.length === 0 ? (
             <div className="rounded-3xl border-2 border-dashed border-ink/20 bg-paper p-8 text-center">
-              <div className="text-4xl" aria-hidden>🧩</div>
+              <div className="text-ink-soft"><Puzzle size={42} /></div>
               <p className="mt-2 font-display font-bold text-ink">Belum ada challenge</p>
               <p className="text-sm text-ink-soft">Admin belum membuat soal. Pantau terus!</p>
             </div>

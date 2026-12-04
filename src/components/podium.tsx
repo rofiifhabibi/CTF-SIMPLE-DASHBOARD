@@ -1,4 +1,5 @@
 import type { PublicChallenge } from "@/lib/types";
+import { Medal, Target, Trophy } from "@/components/icons";
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -14,7 +15,7 @@ export function Podium({ title, winnerName, solvedAt }: { title: string; winnerN
   return (
     <figure className="flex w-44 flex-col items-center">
       <div className="mb-2 text-center">
-        <div className="text-3xl" aria-hidden>{hasWinner ? "🏆" : "🎯"}</div>
+        <div className="text-coral">{hasWinner ? <Trophy size={34} /> : <Target size={34} />}</div>
         <figcaption className="max-w-[10rem] truncate font-display font-bold text-ink" title={winnerName ?? undefined}>
           {hasWinner ? winnerName : "Belum ada pemenang"}
         </figcaption>
@@ -30,7 +31,7 @@ export function Podium({ title, winnerName, solvedAt }: { title: string; winnerN
         ].join(" ")}
       >
         <span className="font-display text-xl font-bold text-ink/70">1</span>
-        {hasWinner && <span className="absolute -top-3 right-2 text-lg" aria-hidden>🥇</span>}
+        {hasWinner && <span className="absolute -top-3 right-2 text-firstblood"><Medal size={22} /></span>}
       </div>
       <div className="h-2 w-36 rounded-b-md bg-ink/10" />
     </figure>
@@ -42,7 +43,7 @@ export function PodiumSection({ challenges }: { challenges: PublicChallenge[] })
   if (!challenges.length) return null;
   return (
     <section className="mt-10 rounded-3xl border-2 border-ink/10 bg-paper p-5 shadow-chunky-sm">
-      <h2 className="mb-4 font-display text-lg font-bold text-ink">🏆 Podium Pemenang</h2>
+      <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-ink"><Trophy size={22} /> Podium Pemenang</h2>
       <p className="mb-4 text-sm text-ink-soft">Tiap challenge CTF punya 1 pemenang (first blood). Di akhir, pemenang ditampilkan di podium.</p>
       <div className="flex flex-wrap justify-center gap-6">
         {challenges.map((c) => (

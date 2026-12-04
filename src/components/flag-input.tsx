@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { loadIdentity } from "@/lib/identity";
+import { BloodDrop, Confetti, Wrong } from "@/components/icons";
 
-/** FR-03 FlagInput + tombol Submit; feedback benar 🎉 / salah 🙈 tanpa bocorkan flag. */
+/** FR-03 FlagInput + tombol Submit; feedback benar / salah tanpa bocorkan flag. */
 export function FlagInput({ challengeId, onSolved }: { challengeId: string; onSolved?: () => void }) {
   const [flag, setFlag] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "correct" | "wrong" | "limited">("idle");
@@ -37,14 +38,14 @@ export function FlagInput({ challengeId, onSolved }: { challengeId: string; onSo
           data.alreadySolved
             ? "Flag benar! Kamu sudah pernah solve."
             : data.isFirstBlood
-              ? "🩸 FIRST BLOOD! Kamu yang pertama!"
-              : "Flag benar! 🎉"
+              ? "FIRST BLOOD! Kamu yang pertama!"
+              : "Flag benar!"
         );
         setFlag("");
         onSolved?.();
       } else {
         setState("wrong");
-        setMsg("Flag salah. Coba lagi 🙈");
+        setMsg("Flag salah. Coba lagi");
       }
     } catch {
       setState("wrong");
@@ -83,7 +84,7 @@ export function FlagInput({ challengeId, onSolved }: { challengeId: string; onSo
           state === "correct" ? "text-success" : state === "wrong" ? "text-coral" : state === "limited" ? "text-coral" : "text-ink-soft"
         }`}
       >
-        {state === "correct" ? "🎉 " : state === "wrong" ? "🙈 " : ""}
+        {state === "correct" ? <Confetti size={16} className="mr-1 inline" /> : state === "wrong" ? <Wrong size={16} className="mr-1 inline" /> : null}
         {msg}
       </p>
     </form>

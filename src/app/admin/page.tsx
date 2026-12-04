@@ -5,6 +5,7 @@ import type { AdminChallenge, Attachment, CTFEvent, Clue, Difficulty, FlagType }
 import { useNotifications } from "@/components/notifications";
 import { SoundToggle } from "@/components/sound-toggle";
 import { FirstBloodBadge } from "@/components/first-blood-badge";
+import { BloodDrop, Bulb, Lock, Paperclip, Plus, Signal, Wrench } from "@/components/icons";
 
 export default function AdminPage() {
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -48,7 +49,7 @@ function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6">
       <form onSubmit={submit} className="w-full rounded-3xl border-2 border-ink/10 bg-paper p-8 text-center shadow-chunky">
-        <div className="text-5xl" aria-hidden>🔐</div>
+        <div className="text-ink-soft"><Lock size={52} /></div>
         <h1 className="mt-2 font-display text-2xl font-bold text-ink">Admin Area</h1>
         <p className="mt-1 text-sm text-ink-soft">Masuk dengan secret admin (server).</p>
         <input
@@ -94,7 +95,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     <main className="mx-auto max-w-5xl px-4 py-6">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-ink">🛠️ Admin Panel</h1>
+          <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-ink"><Wrench size={24} /> Admin Panel</h1>
           <p className="text-sm text-ink-soft">Buat & kelola challenge, attachment, clue. Pemenang first blood tetap.</p>
         </div>
         <div className="flex items-center gap-3">
@@ -158,7 +159,7 @@ function CreateChallenge({ onCreated }: { onCreated: () => void }) {
   return (
     <section className="rounded-3xl border-2 border-ink/10 bg-paper p-5 shadow-chunky-sm">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold text-ink">➕ Buat Challenge</h2>
+        <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink"><Plus size={20} /> Buat Challenge</h2>
         <button onClick={() => setOpen((o) => !o)} className="rounded-xl bg-mint px-3 py-1.5 font-bold text-ink shadow-chunky-sm">{open ? "Tutup" : "Buka form"}</button>
       </div>
       {open && (
@@ -313,7 +314,7 @@ function AttachmentManager({ challengeId, attachments, onChanged }: { challengeI
 
   return (
     <div className="rounded-2xl border-2 border-ink/10 bg-cream p-3">
-      <h4 className="mb-2 font-display font-bold text-ink">📎 Attachment</h4>
+      <h4 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><Paperclip size={18} /> Attachment</h4>
       <ul className="mb-2 space-y-1">
         {attachments.length === 0 && <li className="text-xs text-ink-soft">Belum ada attachment.</li>}
         {attachments.map((a) => (
@@ -356,7 +357,7 @@ function ClueManager({ challengeId, clues, onChanged }: { challengeId: string; c
 
   return (
     <div className="rounded-2xl border-2 border-ink/10 bg-cream p-3">
-      <h4 className="mb-2 font-display font-bold text-ink">💡 Clue</h4>
+      <h4 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><Bulb size={18} /> Clue</h4>
       <ul className="mb-2 space-y-1">
         {clues.length === 0 && <li className="text-xs text-ink-soft">Belum ada clue.</li>}
         {clues.map((c) => (
@@ -395,13 +396,13 @@ function FirstBloodPanel() {
   }, []);
   return (
     <section className="rounded-3xl border-2 border-ink/10 bg-paper p-4 shadow-chunky-sm">
-      <h3 className="mb-2 font-display font-bold text-ink">🩸 First Blood (admin)</h3>
+      <h3 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><BloodDrop size={18} /> First Blood (admin)</h3>
       <ul className="space-y-1 text-sm">
         {rows.length === 0 && <li className="text-ink-soft">Belum ada data.</li>}
         {rows.map((r) => (
           <li key={r.challengeId} className="flex items-center justify-between gap-2 rounded-xl bg-cream px-2 py-1">
             <span className="truncate font-bold">{r.title}</span>
-            {r.firstBlood ? <span className="text-xs">🩸 {r.firstBlood.userName}</span> : <span className="text-xs text-ink-soft">belum ada</span>}
+            {r.firstBlood ? <span className="inline-flex items-center gap-1 text-xs"><BloodDrop size={13} /> {r.firstBlood.userName}</span> : <span className="text-xs text-ink-soft">belum ada</span>}
           </li>
         ))}
       </ul>
@@ -412,7 +413,7 @@ function FirstBloodPanel() {
 function FeedPanel({ events }: { events: CTFEvent[] }) {
   return (
     <section className="rounded-3xl border-2 border-ink/10 bg-paper p-4 shadow-chunky-sm">
-      <h3 className="mb-2 font-display font-bold text-ink">📡 Feed (live)</h3>
+      <h3 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><Signal size={18} /> Feed (live)</h3>
       <ul className="max-h-72 space-y-1 overflow-y-auto text-xs">
         {events.length === 0 && <li className="text-ink-soft">Belum ada event.</li>}
         {events.slice(0, 30).map((e) => (

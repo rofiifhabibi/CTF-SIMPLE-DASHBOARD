@@ -1,6 +1,7 @@
 "use client";
 
 import { useNotifications } from "@/components/notifications";
+import { Speaker, SpeakerMuted } from "@/components/icons";
 
 /** FR-10: toggle mute + volume + unlock audio. disimpan lokal. */
 export function SoundToggle() {
@@ -14,7 +15,7 @@ export function SoundToggle() {
         className="rounded-xl px-2 py-1 text-lg hover:bg-black/5"
         title={muted ? "Aktifkan suara" : "Matikan suara"}
       >
-        {muted ? "🔇" : "🔊"}
+        {muted ? <SpeakerMuted size={18} /> : <Speaker size={18} />}
         <span className="sr-only">{muted ? "Aktifkan suara" : "Matikan suara"}</span>
       </button>
       <label className="flex items-center gap-1 text-xs font-bold text-ink-soft">

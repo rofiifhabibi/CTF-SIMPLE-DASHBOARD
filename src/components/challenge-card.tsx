@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { PublicChallenge } from "@/lib/types";
 import { FirstBloodBadge } from "@/components/first-blood-badge";
+import { CheckCircle, Puzzle, Rocket } from "@/components/icons";
 
 const CATEGORY_COLORS: Record<string, string> = {
   web: "bg-sky",
@@ -38,9 +39,9 @@ export function ChallengeCard({ challenge }: { challenge: PublicChallenge }) {
           <span className="rounded-full bg-mint px-2 py-0.5 text-xs font-bold text-ink">{challenge.points} poin</span>
         )}
         <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-ink-soft">
-          🧩 {challenge.solverCount} solver
+          <span className="inline-flex items-center gap-1"><Puzzle size={12} /> {challenge.solverCount} solver</span>
         </span>
-        {solved && <span className="rounded-full bg-success px-2 py-0.5 text-xs font-bold text-ink">✅ Kamu solve!</span>}
+        {solved && <span className="rounded-full bg-success px-2 py-0.5 text-xs font-bold text-ink"><span className="inline-flex items-center gap-1"><CheckCircle size={12} /> Kamu solve!</span></span>}
       </div>
 
       <div className="mt-3">
@@ -52,7 +53,7 @@ export function ChallengeCard({ challenge }: { challenge: PublicChallenge }) {
           href={`/challenge/${challenge.id}`}
           className="inline-flex items-center justify-center rounded-2xl border-2 border-ink/20 bg-coral px-4 py-2 font-display font-bold text-white shadow-chunky-sm hover:opacity-90"
         >
-          Buka 🚀
+          Buka <Rocket size={16} />
         </Link>
       </div>
     </div>
