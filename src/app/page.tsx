@@ -9,6 +9,8 @@ import { ChallengeCard } from "@/components/challenge-card";
 import { SolveFeed } from "@/components/solve-feed";
 import { PodiumSection } from "@/components/podium";
 import { Puzzle, Rocket } from "@/components/icons";
+import { Tour, TourButton } from "@/components/tour";
+import { DASHBOARD_TOUR, TOUR_DONE_KEY } from "@/lib/tour-steps";
 
 export default function Home() {
   const [identity, setIdentity] = useState<Identity | null>(null);
@@ -116,6 +118,7 @@ function Dashboard({
 }) {
   const [challenges, setChallenges] = useState<PublicChallenge[]>([]);
   const [loading, setLoading] = useState(true);
+  const [tourOpen, setTourOpen] = useState(false);
 
   const reload = useCallback(async () => {
     const data = await refresh(identity);
@@ -127,12 +130,26 @@ function Dashboard({
   // refresh kartu saat ada event baru
   useEffect(() => { void reload(); }, [events.length, reload]);
 
+  const startTour = useCallback(() => setTourOpen(true), []);
+  const closeTour = useCallback((_completed: boolean) => {
+    setTourOpen(false);
+    try { window.localStorage.setItem(TOUR_DONE_KEY, "1"); } catch { /* ignore */ }
+  }, []);
+
+  // auto-start sekali untuk pengguna baru setelah data masuk
+  useEffect(() => {
+    if (loading) return;
+    let done = false;
+    try { done = window.localStorage.getItem(TOUR_DONE_KEY) === "1"; } catch { /* ignore */ }
+    if (!done) { const t = setTimeout(() => setTourOpen(true), 600); return () => clearTimeout(t); }
+  }, [loading]);
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-6">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-ink">CTF Dashboard</h1>
-          <p className="text-sm text-ink-soft">
+          <p className="text-sm text-ink-soft" data-tour="identity">
             Halo, <span className="font-bold text-ink">{identity.name}</span>!{" "}
             <button onClick={onLogout} className="font-bold text-coral underline">ganti nama</button>
           </p>
@@ -141,12 +158,13 @@ function Dashboard({
           <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${connected ? "bg-success text-ink" : "bg-error text-ink"}`}>
             {connected ? "● Live" : "○ Offline"}
           </span>
-          <SoundToggle />
+          <span data-tour="sound"><SoundToggle /></span>
+          <TourButton onClick={startTour} />
         </div>
       </header>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
-        <section>
+        <section data-tour="challenges">
           <h2 className="mb-3 font-display text-lg font-bold text-ink">Challenges</h2>
           {loading ? (
             <p className="text-ink-soft">Memuat challenge...</p>
@@ -163,7 +181,7 @@ function Dashboard({
           )}
         </section>
 
-        <aside>
+        <aside data-tour="solve-feed">
           <h2 className="mb-3 font-display text-lg font-bold text-ink">Feed Solve</h2>
           <div className="max-h-[70vh] overflow-y-auto rounded-3xl border-2 border-ink/10 bg-paper p-3 shadow-chunky-sm">
             <SolveFeed events={events} />
@@ -171,7 +189,11 @@ function Dashboard({
         </aside>
       </div>
 
-      <PodiumSection challenges={challenges} />
+      <div data-tour="podium">
+        <PodiumSection challenges={challenges} />
+      </div>
+
+      <Tour steps={DASHBOARD_TOUR} open={tourOpen} onClose={closeTour} />
     </main>
   );
 }

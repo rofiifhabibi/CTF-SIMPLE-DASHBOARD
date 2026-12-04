@@ -22,7 +22,7 @@ const DIFF_LABEL: Record<string, string> = { easy: "Gampang", medium: "Sedang", 
 export function ChallengeCard({ challenge }: { challenge: PublicChallenge }) {
   const solved = challenge.solvedByMe;
   return (
-    <div className="animate-pop rounded-3xl border-2 border-ink/10 bg-paper p-4 shadow-chunky transition-transform hover:-translate-y-1">
+    <div data-tour="challenge-card" className="animate-pop rounded-3xl border-2 border-ink/10 bg-paper p-4 shadow-chunky transition-transform hover:-translate-y-1">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className={`rounded-full px-3 py-0.5 text-xs font-bold text-ink ${catColor(challenge.category)}`}>
           {challenge.category}
