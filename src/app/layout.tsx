@@ -3,7 +3,7 @@ import "./globals.css";
 import { NotificationProvider } from "@/components/notifications";
 
 export const metadata: Metadata = {
-  title: "CTF Dashboard — FIRST BLOOD",
+  title: "CTF Dashboard",
   description: "Dashboard CTF kartun pastel. Masuk dengan nama saja, unduh attachment, submit flag, raih first blood!",
 };
 

@@ -7,6 +7,7 @@ import { useNotifications } from "@/components/notifications";
 import { SoundToggle } from "@/components/sound-toggle";
 import { ChallengeCard } from "@/components/challenge-card";
 import { SolveFeed } from "@/components/solve-feed";
+import { PodiumSection } from "@/components/podium";
 
 export default function Home() {
   const [identity, setIdentity] = useState<Identity | null>(null);
@@ -69,9 +70,7 @@ function NameEntry({ onEnter }: { onEnter: (id: Identity) => void }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6">
       <div className="w-full rounded-3xl border-2 border-ink/10 bg-paper p-8 text-center shadow-chunky">
-        <div className="animate-float text-6xl" aria-hidden>🩸</div>
-        <h1 className="mt-2 font-display text-3xl font-bold text-ink">CTF Dashboard</h1>
-        <p className="mt-1 font-display font-bold text-coral">FIRST BLOOD</p>
+        <h1 className="font-display text-3xl font-bold text-ink">CTF Dashboard</h1>
         <p className="mt-3 text-sm text-ink-soft">Tidak perlu daftar. Cukup ketik nama kamu untuk masuk.</p>
         <form onSubmit={submit} className="mt-6 space-y-3">
           <label htmlFor="name" className="sr-only">Masukkan nama kamu</label>
@@ -131,7 +130,7 @@ function Dashboard({
     <main className="mx-auto max-w-6xl px-4 py-6">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-ink">🩸 CTF Dashboard</h1>
+          <h1 className="font-display text-2xl font-bold text-ink">CTF Dashboard</h1>
           <p className="text-sm text-ink-soft">
             Halo, <span className="font-bold text-ink">{identity.name}</span>!{" "}
             <button onClick={onLogout} className="font-bold text-coral underline">ganti nama</button>
@@ -170,6 +169,8 @@ function Dashboard({
           </div>
         </aside>
       </div>
+
+      <PodiumSection challenges={challenges} />
     </main>
   );
 }
