@@ -1,6 +1,6 @@
-"use client";
 
-import Link from "next/link";
+import { Link } from "react-router";
+import { MisteriCard } from "@/components/misteri";
 import type { PublicChallenge } from "@/lib/types";
 import { FirstBloodBadge } from "@/components/first-blood-badge";
 import { CheckCircle, Puzzle, Rocket } from "@/components/icons";
@@ -22,7 +22,7 @@ const DIFF_LABEL: Record<string, string> = { easy: "Gampang", medium: "Sedang", 
 export function ChallengeCard({ challenge }: { challenge: PublicChallenge }) {
   const solved = challenge.solvedByMe;
   return (
-    <div data-tour="challenge-card" className="animate-pop rounded-3xl border-2 border-ink/10 bg-paper p-4 shadow-chunky transition-transform hover:-translate-y-1">
+    <MisteriCard variant="card-interactive" data-tour="challenge-card" className="animate-pop">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className={`rounded-full px-3 py-0.5 text-xs font-bold text-ink ${catColor(challenge.category)}`}>
           {challenge.category}
@@ -50,12 +50,12 @@ export function ChallengeCard({ challenge }: { challenge: PublicChallenge }) {
 
       <div className="mt-4">
         <Link
-          href={`/challenge/${challenge.id}`}
+          to={`/challenge/${challenge.id}`}
           className="inline-flex items-center justify-center rounded-2xl border-2 border-ink/20 bg-coral px-4 py-2 font-display font-bold text-white shadow-chunky-sm hover:opacity-90"
         >
           Buka <Rocket size={16} />
         </Link>
       </div>
-    </div>
+    </MisteriCard>
   );
 }

@@ -1,4 +1,3 @@
-"use client";
 
 // Fitur Tour: panduan interaktif (onboarding) kartun pastel, IKON BUATAN
 // SENDIRI (tanpa emoticon/emoji, tanpa library eksternal). Spotlight target

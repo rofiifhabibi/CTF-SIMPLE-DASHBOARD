@@ -1,6 +1,6 @@
 # CTF Dashboard — FIRST BLOOD
 
-Dashboard CTF ringan & serverless sesuai `PRD.md`. **Next.js App Router + TypeScript + Tailwind CSS**, bahasa UI **Bahasa Indonesia**, gaya **kartun pastel**.
+Dashboard CTF ringan & serverless sesuai `PRD.md`. **React Router + TSX + Tailwind CSS**, bahasa UI **Bahasa Indonesia**, gaya **kartun pastel**.
 
 Peserta **hanya memasukkan nama**, unduh **attachment**, **submit flag** (verifikasi server-side), dan lihat **first blood** (1 pemenang per challenge). Saat ada yang solve, **semua** pengguna dapat **notifikasi visual + suara keras** (Web Audio API), feed realtime, anti-spam. Admin terpisah di `/admin` dengan **ADMIN_SECRET**, bisa **membuat & memodifikasi** challenge, **attachment**, **clue**, aktifkan/rilis.
 
@@ -9,14 +9,14 @@ Peserta **hanya memasukkan nama**, unduh **attachment**, **submit flag** (verifi
 ```bash
 npm install
 cp .env.example .env        # set ADMIN_SECRET!
-npm run dev                 # http://localhost:3000
+npm run dev                 # http://localhost:5173
 ```
 
 Produksi:
 
 ```bash
 npm run build && npm run start
-# atau deploy ke Vercel
+
 ```
 
 Cek tipe: `npm run typecheck`. Build: `npm run build`.
@@ -29,7 +29,7 @@ Cek tipe: `npm run typecheck`. Build: `npm run build`.
 | `DATABASE_URL` | opsional | Serverless Postgres. Default runtime memakai **file JSON** `data/db.json`. Lihat §Produksi. |
 | `BLOB_READ_WRITE_TOKEN` | opsional | Vercel Blob untuk attachment. Default simpan lokal `data/uploads`. |
 
-**Jangan** prefix secret dengan `NEXT_PUBLIC_`.
+**Jangan** kirim secret ke klien (tidak ada env publik; React Router hanya mengekspos `VITE_*`).
 
 ## Persona & peran
 
@@ -56,7 +56,7 @@ Cek tipe: `npm run typecheck`. Build: `npm run build`.
 
 ## Arsitektur & data (PRD §7/§8)
 
-Serverless, stateless, DB pooling disarankan. Default **FileStore** (JSON `data/db.json`, atomic write, in-memory + jatuh balik memory-only bila FS read-only). Abstraksi `Store` (`src/lib/server/store.ts`). Skema produksi **serverless Postgres + Drizzle** disertakan: `src/db/schema.ts` + `drizzle/0000_init.sql`.
+Serverless, stateless, DB pooling disarankan. Default **FileStore** (JSON `data/db.json`, atomic write, in-memory + jatuh balik memory-only bila FS read-only). Abstraksi `Store` (`src/lib/server/store.tsx`). Skema produksi **serverless Postgres + Drizzle** disertakan: `src/db/schema.tsx` + `drizzle/0000_init.sql`.
 
 Tabel: `users`, `challenges`, `attachments`, `clues`, `solves`, `events`.
 
@@ -90,20 +90,23 @@ Palet `#FFF9F0`, pink `#FFB3C1`, mint `#A8E6CF`, peach `#FFD3B6`, sky `#A0C4FF`,
 ## Struktur
 
 ```
-src/app/            Next.js App Router (halaman + API route)
-src/app/api/        API serverless (lihat §API)
-src/components/     komponen kartun pastel
+src/root.tsx        root layout React Router (NotificationProvider)
+src/routes.tsx      definisi rute React Router (halaman + API resource route)
+src/routes/         halaman (.tsx) + API route (.tsx, lihat §API)
+src/entry.server.tsx SSR server + header keamanan
+src/globals.css     Tailwind + tema kartun pastel
+src/components/     komponen kartun pastel (TSX)
 src/lib/            klien (audio, identity, feed) + tipe
 src/lib/server/     store, flag, auth, rate-limit, seed, http
-src/db/schema.ts    skema Drizzle Postgres
+src/db/schema.tsx   skema Drizzle Postgres
 drizzle/            SQL migration
 data/               runtime FileStore (db.json + uploads)
 ```
 
-## Produksi (Vercel)
+## Produksi
 
 1. Set `ADMIN_SECRET`.
-2. **Serverless Postgres** (Vercel/Neon/Supabase) + `DATABASE_URL`; pakai `src/db/schema.ts`, jalankan `drizzle/0000_init.sql`, tukar `getStore()` ke implementasi Drizzle/Postgres.
+2. **Serverless Postgres** (Vercel/Neon/Supabase) + `DATABASE_URL`; pakai `src/db/schema.tsx`, jalankan `drizzle/0000_init.sql`, tukar `getStore()` ke implementasi Drizzle/Postgres.
 3. **Vercel Blob** (`BLOB_READ_WRITE_TOKEN`) atau S3 + signed URL untuk attachment; jangan pakai filesystem lokal (read-only di Vercel).
 4. Rate limit terdistribusi (**Upstash Redis**/Vercel KV); admin session & realtime opsional di KV / layanan terkeloda.
 5. Realtime: SSE/WebSocket via **Ably/Pusher/Supabase/PartyKit**; fallback polling.

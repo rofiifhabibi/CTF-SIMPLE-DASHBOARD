@@ -1,4 +1,3 @@
-"use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { CTFEvent, SolveEventPayload } from "@/lib/types";

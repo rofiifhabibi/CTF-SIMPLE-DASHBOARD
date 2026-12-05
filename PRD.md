@@ -152,27 +152,26 @@ Saran DB **serverless Postgres** (Vercel Postgres/Neon atau Supabase). ORM **Dri
 
 ## 8. Arsitektur Teknis & Tech Stack
 
-### Pilihan stack (serverless + Vercel)
+### Pilihan stack (serverless)
 
 Kamu menyebut **React Router + TS / Next.js / Vue.js**. Rekomendasi saya:
 
-**🏆 Rekomendasi utama: Next.js (App Router) + TypeScript**, deploy Vercel.
-- Full-stack: halaman + **serverless API routes** + server actions dalam satu proyek.
-- Vercel-native; `vercel build` & functions otomatis.
-- Bisa pakai **Server Components** + streaming; aman menyembunyikan secret server.
+**🏆 Rekomendasi utama: React Router (framework mode) + TSX**.
+- Full-stack: halaman + **API resource routes** + loaders/actions dalam satu proyek.
+- SSR + Vite; `react-router build` & `react-router-serve`.
+- Router-first; aman menyembunyikan secret server (server-only loaders/actions).
 
 Perbandingan singkat:
 
-| Opsi | Serverless di Vercel | Full-stack API | Kematangan | Catatan |
+| Opsi | Serverless | Full-stack API | Kematangan | Catatan |
 |------|----------------------|----------------|------------|---------|
-| **Next.js + TS** | ✅ Native | ✅ API routes / actions | Tinggi | **Direkomendasikan**; paling simpel di Vercel |
-| **React Router v7 + TS** (framework mode) | ✅ | ✅ loaders/actions | Tinggi | Sangat baik; Vercel preset; lebih "router-first" |
-| **Vue 3 + Nitro/Vercel adapter** | ✅ | ✅ Nitro server | Tinggi | Bagus, tapi ekosistem React/Vercel lebih kaya |
+| **React Router + TSX** | ✅ | ✅ loaders/actions + resource routes | Tinggi | **Direkomendasikan**; router-first |
+| **Vue 3 + Nitro** | ✅ | ✅ Nitro server | Tinggi | Bagus, tapi ekosistem React lebih kaya |
 
-Kalau kamu sudah nyaman **React Router**, **React Router v7 (framework mode) + TypeScript** juga sah. **Vue** juga jalan. Namun untuk **serverless Vercel + kebutuhan admin API + realtime**, **Next.js** paling pragmatis.
+Proyek ini memakai **React Router + TSX**. **Vue** juga jalan, namun ekosistem React lebih kaya.
 
 ### Stack lengkap (rekomendasi)
-- **Framework:** Next.js App Router + TypeScript
+- **Framework:** React Router + TSX
 - **Styling:** Tailwind CSS + komponen kartun pastel (shadcn/ui style, diubah tema pastel) — opsional Framer Motion (hormati reduced-motion)
 - **DB:** serverless Postgres (Vercel Postgres/Neon) + **Drizzle ORM**
 - **Storage attachment:** **Vercel Blob** (atau S3 + signed URLs)
@@ -208,7 +207,7 @@ Kalau kamu sudah nyaman **React Router**, **React Router v7 (framework mode) + T
 - **Flag server-side only.** Flag **tidak** di bundle klien, **tidak** di response API, **tidak** di source. Simpan hash + salt. Bandingkan di server.
 - **Tidak ada auth peserta** (nama saja) → **tidak untuk keperluan keamanan tinggi**; first blood bisa dipalsukan oleh siapa pun. Terima & sampaikan sebagai desain event kecil. *(lihat Risiko)*
 - **Admin terpisah.** `/admin` + API admin hanya bisa diakses dengan `ADMIN_SECRET` (env server), verifikasi **setiap** request server-side; cookie httpOnly `Secure` `SameSite=Strict`; rate limit login admin.
-- **Secrets** hanya di environment server Vercel; `NEXT_PUBLIC_*` hanya untuk nilai non-rahasia.
+- **Secrets** hanya di environment server; tidak ada env publik (React Router hanya mengekspos `VITE_*`; jangan taruh secret di sana).
 - **Input validation** (Zod) untuk semua input; **output encoding**; **CSRF** protection untuk mutasi; **Content-Security-Policy**.
 - **Rate limit** submit flag per user/challenge & global untuk cegah brute-force flag; **lockout** ringan.
 - **Attachment:** batasi tipe & ukuran; **scan** opsional; URL signed; **jangan** eksekusi file yang diunggah; serve dengan `Content-Disposition` aman.
@@ -268,7 +267,7 @@ Font **rounded sans**: **Nunito / Fredoka / Quicksand**; heading tebal; monospac
 
 ## 13. Roadmap / Milestone
 
-- **M0 – Setup:** scaffolding Next.js + TS + Tailwind; Vercel project; DB + ORM; env admin secret; folder structure.
+- **M0 – Setup:** scaffolding React Router + TSX + Tailwind; DB + ORM; env admin secret; folder structure.
 - **M1 – MVP user:** nama saja; daftar/detail challenge; unduh attachment; submit flag server-side; first-blood tampil.
 - **M2 – MVP admin:** login admin; buat/edit challenge; kelola attachment; kelola clue; aktifkan/rilis.
 - **M3 – Notifikasi:** event feed; **suara keras**; toast; unlock audio; mute/volume; first-blood event.
@@ -332,6 +331,6 @@ Font **rounded sans**: **Nunito / Fredoka / Quicksand**; heading tebal; monospac
 | 4. Admin dapat membuat soal | FR-04; `/admin`; `POST /api/admin/challenges`; `ADMIN_SECRET` |
 | 5. Admin dapat memodifikasi informasi, attachment, atau clue | FR-05; `PATCH` challenge; attachment add/replace/delete; clue CRUD |
 | 6. Admin & user melihat first blood; 1 pemenang per challenge; notifikasi suara keras ke semua | FR-06/07/08/09/10/11; `solves`; `events`; realtime; Web Audio; `FirstBloodBadge`; `SolveFeed` |
-| Tech stack serverless Vercel | §8; Next.js + TS; serverless Postgres; Vercel Blob |
-| React Router + TS / Next.js / Vue | §8; **Next.js + TS direkomendasikan**; alternatif dijelaskan |
+| Tech stack serverless | §8; React Router + TSX; serverless Postgres |
+| React Router + TSX / Vue | §8; **React Router + TSX dipakai**; alternatif dijelaskan |
 | Gaya kartun pastel | §10; palet, tipografi, komponen kartun |

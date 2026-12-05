@@ -27,7 +27,7 @@ export function Podium({ title, winnerName, solvedAt }: { title: string; winnerN
       <div
         className={[
           "relative flex h-16 w-32 items-center justify-center rounded-t-2xl border-2 border-ink/10 shadow-chunky-sm",
-          hasWinner ? "bg-gradient-to-t from-firstblood to-butter" : "bg-gradient-to-t from-ink/10 to-ink/5",
+          hasWinner ? "bg-firstblood" : "bg-surface-muted",
         ].join(" ")}
       >
         <span className="font-display text-xl font-bold text-ink/70">1</span>

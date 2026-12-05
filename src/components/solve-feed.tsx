@@ -1,4 +1,3 @@
-"use client";
 
 import type { CTFEvent, SolveEventPayload } from "@/lib/types";
 import { BloodDrop, Confetti } from "@/components/icons";

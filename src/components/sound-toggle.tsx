@@ -1,4 +1,3 @@
-"use client";
 
 import { useNotifications } from "@/components/notifications";
 import { Speaker, SpeakerMuted } from "@/components/icons";
