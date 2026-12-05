@@ -35,10 +35,10 @@ export function PilihDetektifmu() {
 
       {/* Overlay Gelap + Modal Pilih Karakter di Tengah Layar */}
       <div className="fixed inset-0 bg-deep-indigo/70 backdrop-blur-sm flex items-center justify-center p-gutter-md z-50">
-        <main data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" className="arcade-modal bg-warm-cream text-on-warm-cream max-w-2xl w-full flex flex-col">
+        <main data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" className="arcade-modal bg-[#FFFDF7] text-on-warm-cream max-w-2xl w-full flex flex-col">
           <header className="bg-pixel-ink text-on-pixel-ink border-b-4 border-pixel-ink px-gutter-lg py-gutter-md flex items-center justify-between">
             <h1 data-design-text-token="headline-lg" className="font-headline text-headline-lg text-arcade-yellow">PILIH DETEKTIFMU</h1>
-            <span data-design-text-token="label-sm" className="font-label text-label-sm bg-stage-purple text-on-stage-purple px-gutter-sm py-gutter-xs border-2 border-surface">1UP</span>
+            <span data-design-text-token="label-sm" className="font-label text-label-sm bg-stage-purple text-on-stage-purple px-gutter-sm py-gutter-xs border-2 border-surface rounded-full">1UP</span>
           </header>
 
           <div className="p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
@@ -56,11 +56,11 @@ export function PilihDetektifmu() {
                     data-avatar={a.name}
                     onClick={() => setAvatarTerpilih(a.name)}
                     className={[
-                      "avatar-card arcade-box p-gutter-md flex flex-col items-center gap-gutter-sm cursor-pointer relative",
+                      "avatar-card arcade-box p-gutter-md flex flex-col items-center gap-gutter-sm cursor-pointer relative hover:-translate-y-1 transition-all",
                       selected ? "bg-clue-butter border-arcade-yellow ring-4 ring-arcade-yellow" : "bg-surface hover:bg-clue-butter",
                     ].join(" ")}
                   >
-                    <span className={["check-badge absolute -top-3 -right-3 bg-arcade-yellow text-on-arcade-yellow border-4 border-pixel-ink w-8 h-8 flex items-center justify-center font-label text-label-sm", selected ? "" : "hidden"].join(" ").trim()}>✓</span>
+                    <span className={["check-badge absolute -top-2 -right-2 bg-arcade-yellow text-on-arcade-yellow border-3 border-pixel-ink rounded-full w-8 h-8 flex items-center justify-center font-label text-label-sm shadow-sm", selected ? "" : "hidden"].join(" ").trim()}>✓</span>
                     <svg className="w-20 h-20" viewBox="0 0 16 16" fill="none" aria-hidden="true">{a.svg}</svg>
                     <span data-design-text-token="body-md" className="font-title text-body-md font-extrabold text-pixel-ink">{a.label}</span>
                   </button>

@@ -202,7 +202,7 @@ export function RuangKontrolAdmin() {
             </svg>
             <h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-arcade-yellow">RUANG KONTROL GAME (ADMIN)</h1>
           </div>
-          <span id="badge-kasus-aktif" data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald px-gutter-md py-gutter-sm border-2 border-surface">
+          <span id="badge-kasus-aktif" data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald px-gutter-md py-gutter-sm border-2 border-surface rounded-full">
             {daftarKasus.length} KASUS AKTIF
           </span>
         </header>
@@ -247,9 +247,9 @@ export function RuangKontrolAdmin() {
           </section>
 
           {/* 3. BANNER NOTIFIKASI KEMENANGAN LAYAR PENUH */}
-          <section id="banner-pemenang" aria-label="Preview Banner Notifikasi Kemenangan" className={["arcade-box bg-deep-indigo p-gutter-xl flex items-center justify-center", bannerPemenang ? "" : "hidden"].join(" ").trim()}>
+          <section id="banner-pemenang" aria-label="Preview Banner Notifikasi Kemenangan" className={["arcade-box bg-slate-900 p-gutter-xl flex items-center justify-center", bannerPemenang ? "" : "hidden"].join(" ").trim()}>
             <div role="alertdialog" aria-labelledby="banner-title" className="arcade-box bg-arcade-yellow text-on-arcade-yellow max-w-xl w-full p-gutter-xl flex flex-col items-center text-center gap-gutter-lg">
-              <div className="bg-pixel-ink text-arcade-yellow px-gutter-md py-gutter-sm border-2 border-surface">
+              <div className="bg-pixel-ink text-arcade-yellow px-gutter-md py-gutter-sm border-2 border-surface rounded-full">
                 <span id="banner-title" data-design-text-token="headline-md" className="font-headline text-headline-md">STAGE CLEAR! JUARA BARU!</span>
               </div>
               <svg className="w-28 h-28" viewBox="0 0 16 16" fill="none" aria-label="Mahkota Emas Juara">
@@ -287,9 +287,9 @@ export function RuangKontrolAdmin() {
               >
                 <div className="flex items-center gap-gutter-md">
                   {k.selesai ? (
-                    <span data-design-text-token="label-sm" className="font-label text-label-sm bg-pixel-ink text-arcade-yellow px-gutter-sm py-gutter-xs">SELESAI</span>
+                    <span data-design-text-token="label-sm" className="font-label text-label-sm bg-pixel-ink text-arcade-yellow px-gutter-sm py-gutter-xs rounded-full">SELESAI</span>
                   ) : (
-                    <span data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald border-2 border-pixel-ink px-gutter-sm py-gutter-xs">AKTIF</span>
+                    <span data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald border-2 border-pixel-ink px-gutter-sm py-gutter-xs rounded-full">AKTIF</span>
                   )}
                   <div>
                     <h3 data-design-text-token="title-md" className="font-title text-title-md text-pixel-ink">

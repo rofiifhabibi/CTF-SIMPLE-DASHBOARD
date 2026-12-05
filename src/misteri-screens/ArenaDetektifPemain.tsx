@@ -103,25 +103,25 @@ export function ArenaDetektifPemain() {
               </svg>
               <h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-arcade-yellow tracking-wide">MISTERI ARCADE</h1>
             </div>
-            <span data-design-text-token="label-sm" className="live-badge-blink font-label text-label-sm px-gutter-sm py-gutter-xs border-2 border-surface">LIVE GAME</span>
+            <span data-design-text-token="label-sm" className="live-badge-blink font-label text-label-sm px-gutter-sm py-gutter-xs border-2 border-surface rounded-full">LIVE GAME</span>
           </div>
 
           <div className="grid grid-cols-3 gap-gutter-sm w-full lg:w-auto" aria-label="Papan Mahkota Juara">
-            <div className="bg-victory-mint text-on-victory-mint border-2 border-surface px-gutter-sm py-gutter-xs flex items-center gap-gutter-sm">
+            <div className="bg-victory-mint text-on-victory-mint border-2 border-surface rounded-xl px-gutter-sm py-gutter-xs flex items-center gap-gutter-sm">
               <CrownIcon active={true} />
               <div className="min-w-0">
                 <div data-design-text-token="label-sm" className="font-label text-label-sm text-pixel-ink">KASUS 1</div>
                 <div data-design-text-token="body-md" className="font-title text-body-md font-extrabold text-pixel-ink leading-tight">RAKA</div>
               </div>
             </div>
-            <div id="hud-kasus-2" className={["border-2 px-gutter-sm py-gutter-xs flex items-center gap-gutter-sm", kasus2On ? "bg-victory-mint text-on-victory-mint border-surface" : "bg-deep-indigo text-on-deep-indigo border-arcade-yellow"].join(" ")}>
+            <div id="hud-kasus-2" className={["border-2 rounded-xl px-gutter-sm py-gutter-xs flex items-center gap-gutter-sm transition-colors", kasus2On ? "bg-victory-mint text-on-victory-mint border-surface" : "bg-slate-800/80 text-on-deep-indigo border-arcade-yellow"].join(" ")}>
               <CrownIcon active={kasus2On} />
               <div className="min-w-0">
                 <div data-design-text-token="label-sm" className={["font-label text-label-sm", kasus2On ? "text-pixel-ink" : "text-arcade-yellow"].join(" ")}>KASUS 2</div>
                 <div id="hud-kasus-2-winner" data-design-text-token="body-md" className={["font-body text-body-md leading-tight", kasus2On ? "font-title font-extrabold text-pixel-ink" : "text-on-deep-indigo"].join(" ")}>{winner2 ?? "BELUM ADA JUARA"}</div>
               </div>
             </div>
-            <div id="hud-kasus-3" className={["border-2 px-gutter-sm py-gutter-xs flex items-center gap-gutter-sm", kasus3On ? "bg-victory-mint text-on-victory-mint border-surface" : "bg-deep-indigo text-on-deep-indigo border-arcade-yellow"].join(" ")}>
+            <div id="hud-kasus-3" className={["border-2 rounded-xl px-gutter-sm py-gutter-xs flex items-center gap-gutter-sm transition-colors", kasus3On ? "bg-victory-mint text-on-victory-mint border-surface" : "bg-slate-800/80 text-on-deep-indigo border-arcade-yellow"].join(" ")}>
               <CrownIcon active={kasus3On} />
               <div className="min-w-0">
                 <div data-design-text-token="label-sm" className={["font-label text-label-sm", kasus3On ? "text-pixel-ink" : "text-arcade-yellow"].join(" ")}>KASUS 3</div>
@@ -130,9 +130,9 @@ export function ArenaDetektifPemain() {
             </div>
           </div>
 
-          <div className="bg-surface text-on-surface border-2 border-arcade-yellow px-gutter-md py-gutter-xs flex items-center gap-gutter-sm shrink-0">
-            <span data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-yellow text-on-arcade-yellow px-gutter-xs py-gutter-xs border-2 border-pixel-ink">1UP</span>
-            <svg id="active-player-avatar" className="w-8 h-8 shrink-0 border-2 border-pixel-ink bg-clue-butter" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <div className="bg-surface text-on-surface border-2 border-arcade-yellow rounded-xl px-gutter-md py-gutter-xs flex items-center gap-gutter-sm shrink-0">
+            <span data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-yellow text-on-arcade-yellow px-gutter-xs py-gutter-xs border-2 border-pixel-ink rounded-md">1UP</span>
+            <svg id="active-player-avatar" className="w-8 h-8 shrink-0 border-2 border-pixel-ink rounded-lg bg-clue-butter" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               {activeAvatar.svg}
             </svg>
             <span id="active-player-name" data-design-text-token="title-md" className="font-title text-title-md text-on-surface">{namaPemain}</span>
@@ -146,7 +146,7 @@ export function ArenaDetektifPemain() {
         <main className="p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-xl">
           {/* 2. KOTAK DIALOG INSPEKTUR */}
           <section aria-label="Dialog Inspektur Piksel" className="arcade-box bg-surface text-on-surface p-gutter-md md:p-gutter-lg grid grid-cols-1 md:grid-cols-[140px_1fr] gap-gutter-lg items-center">
-            <div className="bg-deep-indigo border-4 border-pixel-ink p-gutter-sm flex items-center justify-center w-[140px] h-[140px] mx-auto md:mx-0 shrink-0">
+            <div className="bg-slate-800 border-4 border-pixel-ink rounded-2xl p-gutter-sm flex items-center justify-center w-[140px] h-[140px] mx-auto md:mx-0 shrink-0">
               <svg className="w-28 h-28" viewBox="0 0 32 32" fill="none" aria-label="Potret Inspektur Piksel">
                 <rect x="8" y="3" width="16" height="3" fill="#78350F" />
                 <rect x="6" y="6" width="20" height="3" fill="#92400E" />
@@ -173,7 +173,7 @@ export function ArenaDetektifPemain() {
             </div>
             <div className="flex flex-col gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
-                <span data-design-text-token="label-sm" className="font-label text-label-sm bg-deep-indigo text-arcade-yellow px-gutter-sm py-gutter-xs border-2 border-pixel-ink">INSPEKTUR PIKSEL</span>
+                <span data-design-text-token="label-sm" className="font-label text-label-sm bg-slate-800 text-arcade-yellow px-gutter-sm py-gutter-xs border-2 border-pixel-ink rounded-full">INSPEKTUR PIKSEL</span>
                 <span data-design-text-token="body-md" className="font-body text-body-md text-on-surface-muted font-bold">Kepala Detektif Arcade</span>
               </div>
               <p data-design-text-token="body-lg" className="font-body text-body-lg text-on-surface leading-relaxed">
@@ -186,7 +186,7 @@ export function ArenaDetektifPemain() {
           <section aria-label="Meja Pilih Kasus">
             <div className="flex items-center justify-between mb-gutter-md flex-wrap gap-gutter-sm">
               <h2 data-design-text-token="headline-lg" className="font-headline text-headline-lg text-pixel-ink">STAGE SELECT</h2>
-              <span data-design-text-token="body-md" className="font-body text-body-md font-bold bg-surface px-gutter-md py-gutter-xs border-2 border-pixel-ink">Aturan: 1 Juara Pertama Tercepat per Kasus</span>
+              <span data-design-text-token="body-md" className="font-body text-body-md font-bold bg-surface px-gutter-md py-gutter-xs border-2 border-pixel-ink rounded-full">Aturan: 1 Juara Pertama Tercepat per Kasus</span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
@@ -244,7 +244,7 @@ export function ArenaDetektifPemain() {
                     </svg>
                     <span data-design-text-token="body-md">UNDUH AMPLOP BUKTI (catatan_kafe.zip)</span>
                   </button>
-                  <div className="bg-clue-butter text-on-clue-butter border-4 border-dashed border-pixel-ink p-gutter-md flex items-start gap-gutter-sm">
+                  <div className="bg-clue-butter text-on-clue-butter border-3 border-dashed border-pixel-ink rounded-xl p-gutter-md flex items-start gap-gutter-sm">
                     <svg className="w-6 h-6 shrink-0 mt-1" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                       <rect x="5" y="1" width="6" height="2" fill="#FACC15" />
                       <rect x="3" y="3" width="10" height="6" fill="#FACC15" />
