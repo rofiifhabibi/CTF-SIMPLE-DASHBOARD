@@ -6,6 +6,10 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
  */
 export default [
   // ---------- Halaman ----------
+  // Layar MISTERI ARCADE PERSIS (3 layar contoh design)
+  route("pilih-detektifmu", "routes/pilih-detektifmu.tsx"),
+  route("arena", "routes/arena.tsx"),
+  route("ruang-kontrol-admin", "routes/ruang-kontrol-admin.tsx"),
   index("routes/home.tsx"),
   route("admin", "routes/admin.tsx"),
   route("challenge/:id", "routes/challenge.$id.tsx"),
