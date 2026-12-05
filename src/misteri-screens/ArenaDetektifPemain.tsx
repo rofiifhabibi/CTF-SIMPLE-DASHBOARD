@@ -8,24 +8,24 @@ interface CaseItem {
   stars: string;
   headerBg: string;
   headerText: string;
+  accentBg: string;
   judul: string;
   cerita: string;
   fileBukti: string;
   isiAmplop: string;
   clue?: string;
   jawabanBenar: string;
-  defaultWinner?: string;
-  defaultWaktu?: string;
 }
 
 const CASES: CaseItem[] = [
   {
     id: 1,
-    stage: "STAGE 01",
+    stage: "KASUS 01",
     kategori: "SANDI KUNO",
     stars: "★☆☆",
-    headerBg: "bg-stage-purple",
-    headerText: "text-on-stage-purple",
+    headerBg: "bg-[#7C3AED]",
+    headerText: "text-white",
+    accentBg: "bg-[#EDE9FE]",
     judul: "Misteri Brankas Toko Roti",
     cerita:
       "Pemilik toko lupa kombinasi brankas resep rahasianya dan hanya meninggalkan secarik kertas catatan aneh di meja kasir.",
@@ -33,16 +33,15 @@ const CASES: CaseItem[] = [
     isiAmplop:
       "Isi Amplop catatan_roti.txt:\n\nResep rahasia tersimpan di balik sandi sederhana.\nKODE RAHASIA = CTF{ROTI_MANIS_01}",
     jawabanBenar: "CTF{ROTI_MANIS_01}",
-    defaultWinner: "RAKA",
-    defaultWaktu: "02m 14d",
   },
   {
     id: 2,
-    stage: "STAGE 02",
+    stage: "KASUS 02",
     kategori: "JEJAK PESAN",
     stars: "★★☆",
-    headerBg: "bg-stage-blue",
+    headerBg: "bg-[#0284C7]",
     headerText: "text-white",
+    accentBg: "bg-[#E0F2FE]",
     judul: "Pesan Rahasia di Kafe",
     cerita:
       "Seseorang meninggalkan catatan rahasia sebelum pergi terburu-buru. Periksa isi catatan tersebut untuk menemukan kode kuncinya!",
@@ -54,11 +53,12 @@ const CASES: CaseItem[] = [
   },
   {
     id: 3,
-    stage: "STAGE 03",
+    stage: "KASUS 03",
     kategori: "FOTO MISTERIUS",
     stars: "★★★",
-    headerBg: "bg-stage-orange",
+    headerBg: "bg-[#EA580C]",
     headerText: "text-white",
+    accentBg: "bg-[#FFEDD5]",
     judul: "Petunjuk di Balik Foto Dermaga",
     cerita:
       "Sebuah foto dikirim secara anonim ke kantor polisi. Konon lokasi rahasia tersembunyi di dalam informasi detail file foto ini.",
@@ -72,32 +72,31 @@ const CASES: CaseItem[] = [
 function CrownIcon({ active }: { active: boolean }) {
   if (!active) {
     return (
-      <svg className="w-5 h-5 shrink-0 opacity-50" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <rect x="2" y="6" width="12" height="6" fill="#94A3B8" />
-        <rect x="7" y="3" width="2" height="3" fill="#94A3B8" />
+      <svg className="w-4 h-4 shrink-0 opacity-45" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="2" y="6" width="12" height="6" fill="#71717A" />
+        <rect x="7" y="3" width="2" height="3" fill="#71717A" />
       </svg>
     );
   }
   return (
-    <svg className="w-5 h-5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <svg className="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <rect x="1" y="5" width="2" height="7" fill="#FACC15" />
       <rect x="7" y="3" width="2" height="9" fill="#FACC15" />
       <rect x="13" y="5" width="2" height="7" fill="#FACC15" />
       <rect x="3" y="8" width="10" height="4" fill="#FACC15" />
-      <rect x="1" y="12" width="14" height="2" fill="#090D16" />
+      <rect x="1" y="12" width="14" height="2" fill="#18181B" />
       <rect x="7" y="9" width="2" height="2" fill="#EF4444" />
     </svg>
   );
 }
 
-/* Layar Utama: MISTERI ARCADE — Pilihan Kasus (Full-Width) */
+/* Layar Utama: JEJAK DETEKTIF — Pilihan Kasus (Full-Width) */
 export function ArenaDetektifPemain() {
   const [namaPemain, setNamaPemain] = useState("Detektif_Dina");
   const [avatarName, setAvatarName] = useState("Detektif Rambut Ungu");
 
-  const [winners, setWinners] = useState<Record<number, { name: string; waktu: string }>>({
-    1: { name: "RAKA", waktu: "02m 14d" },
-  });
+  // Mulai tanpa pemenang (mode siap pakai / buat soal)
+  const [winners, setWinners] = useState<Record<number, { name: string; waktu: string }>>({});
 
   // Modal investigasi kasus yang sedang dibuka
   const [activeCaseId, setActiveCaseId] = useState<1 | 2 | 3 | null>(null);
@@ -164,32 +163,39 @@ export function ArenaDetektifPemain() {
 
   return (
     <div className="min-h-screen w-full bg-[#F4EFE6] text-[#18181B] font-body">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
-        {/* 1. TOP NAVIGATION / ARCADE HUD BAR */}
-        <header className="arcade-box bg-white px-5 py-4 flex flex-col lg:flex-row items-center justify-between gap-4">
-          {/* Kiri: Logo + LIVE GAME */}
-          <div className="flex items-center gap-3 flex-wrap justify-center lg:justify-start">
-            <div className="flex items-center gap-2.5">
-              <svg className="w-8 h-8 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-6 sm:py-8 flex flex-col gap-7">
+        {/* 1. TOP NAVIGATION BAR */}
+        <header className="arcade-box bg-white px-5 py-4 flex flex-col xl:flex-row items-center justify-between gap-4">
+          {/* Kiri: Identitas Biro Detektif */}
+          <div className="flex items-center gap-3.5 flex-wrap justify-center xl:justify-start">
+            <div className="w-11 h-11 bg-[#18181B] rounded-xl flex items-center justify-center shrink-0">
+              <svg className="w-7 h-7" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <rect x="3" y="2" width="6" height="2" fill="#FACC15" />
                 <rect x="2" y="4" width="2" height="4" fill="#FACC15" />
                 <rect x="8" y="4" width="2" height="4" fill="#FACC15" />
                 <rect x="3" y="8" width="6" height="2" fill="#FACC15" />
                 <rect x="4" y="4" width="4" height="4" fill="#A7F3D0" />
-                <rect x="9" y="9" width="2" height="2" fill="#18181B" />
+                <rect x="9" y="9" width="2" height="2" fill="#FFFFFF" />
                 <rect x="11" y="11" width="3" height="3" fill="#EA580C" />
               </svg>
-              <h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-[#18181B] tracking-wide">
-                MISTERI ARCADE
-              </h1>
             </div>
-            <span data-design-text-token="label-sm" className="live-badge-blink font-label text-label-sm px-2.5 py-1 border-2 border-[#18181B] rounded-full">
-              LIVE GAME
-            </span>
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h1 className="font-headline text-sm sm:text-base text-[#18181B] tracking-wide">
+                  JEJAK DETEKTIF
+                </h1>
+                <span className="live-badge-blink font-label text-[9px] px-2.5 py-0.5 border-2 border-[#18181B] rounded-full">
+                  LIVE
+                </span>
+              </div>
+              <p className="font-body text-xs font-semibold text-[#52525B] mt-0.5">
+                Biro Investigasi &amp; Teka-Teki Kasus
+              </p>
+            </div>
           </div>
 
           {/* Tengah: Papan Mahkota Juara */}
-          <div className="grid grid-cols-3 gap-2.5 w-full lg:w-auto" aria-label="Papan Mahkota Juara">
+          <div className="grid grid-cols-3 gap-2.5 w-full xl:w-auto" aria-label="Papan Mahkota Juara">
             {CASES.map((c) => {
               const win = winners[c.id];
               const solved = Boolean(win);
@@ -198,21 +204,21 @@ export function ArenaDetektifPemain() {
                   key={c.id}
                   id={`hud-kasus-${c.id}`}
                   className={[
-                    "border-2 border-[#18181B] rounded-lg px-3 py-1.5 flex items-center gap-2 transition-colors",
-                    solved ? "bg-victory-mint text-[#18181B]" : "bg-[#F4EFE6] text-[#52525B]",
+                    "border-2 border-[#18181B] rounded-xl px-3 py-2 flex items-center gap-2 transition-colors",
+                    solved ? "bg-victory-mint text-[#18181B]" : "bg-[#FAF7F0] text-[#52525B]",
                   ].join(" ")}
                 >
                   <CrownIcon active={solved} />
                   <div className="min-w-0">
-                    <div className="font-label text-[9px] text-[#18181B]">KASUS {c.id}</div>
+                    <div className="font-label text-[8px] text-[#18181B]">KASUS 0{c.id}</div>
                     <div
                       id={`hud-kasus-${c.id}-winner`}
                       className={[
-                        "text-xs truncate",
+                        "text-xs truncate mt-0.5",
                         solved ? "font-title font-extrabold text-[#18181B]" : "font-body font-semibold text-[#71717A]",
                       ].join(" ")}
                     >
-                      {win ? win.name : "BELUM ADA JUARA"}
+                      {win ? win.name : "Belum Ada Juara"}
                     </div>
                   </div>
                 </div>
@@ -220,8 +226,8 @@ export function ArenaDetektifPemain() {
             })}
           </div>
 
-          {/* Kanan: Profil Pemain 1UP */}
-          <div className="bg-[#FFFBEB] border-2 border-[#18181B] rounded-xl px-3 py-1.5 flex items-center gap-2.5 shrink-0">
+          {/* Kanan: Profil Detektif 1UP */}
+          <div className="bg-[#FFFBEB] border-2 border-[#18181B] rounded-xl px-3.5 py-2 flex items-center gap-3 shrink-0">
             <span className="font-label text-[9px] bg-arcade-yellow text-[#18181B] px-2 py-1 border-2 border-[#18181B] rounded-md">
               1UP
             </span>
@@ -235,17 +241,20 @@ export function ArenaDetektifPemain() {
               id="btn-ganti-profil"
               type="button"
               onClick={bukaModalGanti}
-              className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-2.5 py-1 font-label text-[10px] cursor-pointer"
+              className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-3 py-1 font-label text-[9px] cursor-pointer"
             >
               Ganti
             </button>
           </div>
         </header>
 
-        {/* 2. DIALOG INSPEKTUR PIKSEL */}
-        <section aria-label="Dialog Inspektur Piksel" className="arcade-box bg-white p-5 sm:p-6 grid grid-cols-1 md:grid-cols-[112px_1fr] gap-5 items-center">
-          <div className="bg-[#1E293B] border-3 border-[#18181B] rounded-xl p-2 flex items-center justify-center w-[112px] h-[112px] mx-auto md:mx-0 shrink-0">
-            <svg className="w-24 h-24" viewBox="0 0 32 32" fill="none" aria-label="Potret Inspektur Piksel">
+        {/* 2. BRIEFING INSPEKTUR PIKSEL */}
+        <section
+          aria-label="Briefing Inspektur Piksel"
+          className="arcade-box bg-white p-5 sm:p-6 grid grid-cols-1 md:grid-cols-[104px_1fr] gap-5 items-center border-l-8 border-l-[#FACC15]"
+        >
+          <div className="bg-[#1E293B] border-3 border-[#18181B] rounded-2xl p-2 flex items-center justify-center w-[104px] h-[104px] mx-auto md:mx-0 shrink-0 shadow-[3px_3px_0px_#18181B]">
+            <svg className="w-20 h-20" viewBox="0 0 32 32" fill="none" aria-label="Potret Inspektur Piksel">
               <rect x="8" y="3" width="16" height="3" fill="#78350F" />
               <rect x="6" y="6" width="20" height="3" fill="#92400E" />
               <rect x="6" y="8" width="20" height="2" fill="#FACC15" />
@@ -269,31 +278,35 @@ export function ArenaDetektifPemain() {
               <rect x="25" y="25" width="2" height="5" fill="#78350F" />
             </svg>
           </div>
+
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="font-label text-[10px] bg-[#1E293B] text-arcade-yellow px-3 py-1 rounded-full">
+              <span className="font-label text-[10px] bg-[#18181B] text-arcade-yellow px-3 py-1 rounded-full">
                 INSPEKTUR PIKSEL
               </span>
-              <span className="font-body text-sm text-[#52525B] font-bold">
-                Kepala Detektif Arcade
+              <span className="font-body text-xs sm:text-sm text-[#52525B] font-bold">
+                Kepala Biro Investigasi
               </span>
             </div>
             <p className="font-body text-base sm:text-lg text-[#18181B] leading-relaxed">
-              "Halo Detektif! Pilih salah satu kasus di bawah ini, buka amplop buktinya, temukan kode rahasianya, dan jadilah pemenang pertama!"
+              "Selamat datang, Detektif! Ada 3 berkas kasus yang menunggu untuk dipecahkan. Pilih berkas di bawah ini, buka amplop buktinya, temukan kode rahasianya, dan jadilah juara pertama!"
             </p>
           </div>
         </section>
 
-        {/* 3. PILIHAN KASUS (CASE SELECTION CARDS) */}
-        <section aria-label="Pilihan Kasus Misteri">
-          <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-            <div className="flex items-center gap-3">
-              <h2 className="font-headline text-headline-lg text-[#18181B]">PILIH KASUS</h2>
-              <span className="font-label text-[10px] bg-arcade-yellow text-[#18181B] border-2 border-[#18181B] px-3 py-1 rounded-full">
-                3 MISI
-              </span>
+        {/* 3. PILIHAN BERKAS KASUS */}
+        <section aria-label="Pilihan Berkas Kasus">
+          <div className="flex items-end justify-between mb-5 flex-wrap gap-3">
+            <div>
+              <p className="font-label text-[10px] text-[#EA580C] mb-1.5">MEJA INVESTIGASI</p>
+              <div className="flex items-center gap-3">
+                <h2 className="font-headline text-lg sm:text-xl text-[#18181B]">BERKAS KASUS AKTIF</h2>
+                <span className="font-label text-[10px] bg-arcade-yellow text-[#18181B] border-2 border-[#18181B] px-3 py-1 rounded-full">
+                  3 BERKAS
+                </span>
+              </div>
             </div>
-            <span className="font-body text-sm font-bold bg-white px-4 py-1.5 border-2 border-[#18181B] rounded-full">
+            <span className="font-body text-xs sm:text-sm font-bold bg-white px-4 py-2 border-2 border-[#18181B] rounded-full shadow-[2px_2px_0px_#18181B]">
               Aturan: 1 Juara Pertama Tercepat per Kasus
             </span>
           </div>
@@ -308,20 +321,23 @@ export function ArenaDetektifPemain() {
                   key={c.id}
                   id={`card-stage-${c.id}`}
                   className={[
-                    "arcade-box flex flex-col justify-between transition-transform duration-150",
-                    isSolved ? "bg-victory-mint text-[#18181B]" : "bg-white text-[#18181B] hover:-translate-y-1",
+                    "arcade-box flex flex-col justify-between",
+                    isSolved
+                      ? "bg-victory-mint text-[#18181B]"
+                      : "bg-white text-[#18181B] arcade-card-interactive",
                   ].join(" ")}
                 >
-                  {/* Header Strip */}
-                  <header className={[c.headerBg, c.headerText, "px-5 py-3.5 border-b-3 border-[#18181B] flex items-center justify-between gap-2"].join(" ")}>
-                    <span className="font-label text-[10px]">
+                  {/* Header Dossier Berwarna */}
+                  <header className={[c.headerBg, c.headerText, "px-5 py-3.5 border-b-2 border-[#18181B] flex items-center justify-between gap-2"].join(" ")}>
+                    <span className="font-label text-[10px] tracking-wide">
                       {c.stage} • {c.kategori}
                     </span>
                     <span className="font-label text-[11px]">{c.stars}</span>
                   </header>
 
-                  {/* Body Card */}
+                  {/* Isi Kartu Dossier */}
                   <div className="p-5 sm:p-6 flex-1 flex flex-col gap-4">
+                    {/* Baris Status + File */}
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span
                         className={[
@@ -331,40 +347,50 @@ export function ArenaDetektifPemain() {
                       >
                         {isSolved ? "KASUS SELESAI" : "TERBUKA"}
                       </span>
-                      <span className="font-mono text-xs font-bold text-[#52525B] bg-[#F4EFE6] px-2.5 py-1 border-2 border-[#18181B] rounded-md">
+                      <span className="font-mono text-xs font-bold text-[#27272A] bg-[#FAF7F0] px-2.5 py-1 border-2 border-[#18181B] rounded-lg flex items-center gap-1.5">
+                        <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <rect x="1" y="3" width="14" height="10" fill="#FACC15" stroke="#18181B" strokeWidth="1.5" />
+                          <path d="M2 4L8 9L14 4" stroke="#18181B" strokeWidth="1.5" />
+                        </svg>
                         {c.fileBukti}
                       </span>
                     </div>
 
-                    <h3 className="font-title text-xl font-extrabold text-[#18181B] leading-snug">
-                      {c.judul}
-                    </h3>
+                    {/* Judul & Cerita */}
+                    <div className="flex flex-col gap-2">
+                      <h3 className="font-title text-xl font-extrabold text-[#18181B] leading-snug">
+                        {c.judul}
+                      </h3>
+                      <p className="font-body text-sm sm:text-[15px] text-[#3F3F46] leading-relaxed">
+                        {c.cerita}
+                      </p>
+                    </div>
 
-                    <p className="font-body text-sm sm:text-base text-[#3F3F46] leading-relaxed">
-                      {c.cerita}
-                    </p>
-
+                    {/* Info Petunjuk / Juara */}
                     {isSolved && win ? (
-                      <div className="mt-auto bg-arcade-yellow text-[#18181B] border-3 border-[#18181B] rounded-xl px-4 py-3 text-center shadow-[3px_3px_0px_#18181B]">
+                      <div className="mt-auto bg-arcade-yellow text-[#18181B] border-2 border-[#18181B] rounded-xl px-4 py-3 text-center shadow-[3px_3px_0px_#18181B]">
                         <div className="font-label text-[10px]">JUARA PERTAMA: {win.name}</div>
                         <div className="font-mono text-xs font-bold mt-1">Waktu: {win.waktu}</div>
                       </div>
                     ) : (
-                      <div className="mt-auto flex items-center gap-2 flex-wrap pt-2">
+                      <div className="mt-auto pt-2 border-t-2 border-dashed border-[#E4E4E7] flex items-center justify-between gap-2">
                         {c.clue ? (
                           <span className="font-body text-xs font-bold bg-clue-butter text-[#18181B] border-2 border-dashed border-[#18181B] px-3 py-1 rounded-lg">
                             Petunjuk Tersedia
                           </span>
                         ) : (
-                          <span className="font-body text-xs font-semibold bg-[#F4F4F5] text-[#52525B] border-2 border-[#18181B] px-3 py-1 rounded-lg">
+                          <span className="font-body text-xs font-semibold bg-[#F4F4F5] text-[#52525B] border-2 border-[#D4D4D8] px-3 py-1 rounded-lg">
                             Tanpa Petunjuk
                           </span>
                         )}
+                        <span className="font-mono text-[11px] font-bold text-[#71717A]">
+                          KODE: CTF&#123;...&#125;
+                        </span>
                       </div>
                     )}
                   </div>
 
-                  {/* Footer Action */}
+                  {/* Tombol Aksi */}
                   <footer className="p-5 sm:p-6 pt-0">
                     {isSolved ? (
                       <button
@@ -378,9 +404,9 @@ export function ArenaDetektifPemain() {
                       <button
                         type="button"
                         onClick={() => bukaKasus(c)}
-                        className="arcade-btn-3d w-full bg-stage-purple text-white py-3.5 font-label text-xs cursor-pointer hover:bg-arcade-violet"
+                        className="arcade-btn-3d w-full bg-[#18181B] text-arcade-yellow py-3.5 font-label text-[11px] cursor-pointer hover:bg-[#27272A]"
                       >
-                        BUKA KASUS &amp; INVESTIGASI →
+                        BUKA BERKAS KASUS →
                       </button>
                     )}
                   </footer>
@@ -439,13 +465,13 @@ export function ArenaDetektifPemain() {
               </button>
 
               {amplopTerbuka && (
-                <pre className="font-mono text-xs sm:text-sm bg-clue-butter text-[#18181B] border-3 border-[#18181B] rounded-xl p-4 whitespace-pre-wrap">
+                <pre className="font-mono text-xs sm:text-sm bg-clue-butter text-[#18181B] border-2 border-[#18181B] rounded-xl p-4 whitespace-pre-wrap">
                   {activeCase.isiAmplop}
                 </pre>
               )}
 
               {activeCase.clue && (
-                <div className="bg-clue-butter text-[#18181B] border-3 border-dashed border-[#18181B] rounded-xl p-4 flex items-start gap-3">
+                <div className="bg-clue-butter text-[#18181B] border-2 border-dashed border-[#18181B] rounded-xl p-4 flex items-start gap-3">
                   <svg className="w-6 h-6 shrink-0 mt-0.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <rect x="5" y="1" width="6" height="2" fill="#FACC15" />
                     <rect x="3" y="3" width="10" height="6" fill="#FACC15" />
@@ -478,7 +504,7 @@ export function ArenaDetektifPemain() {
                   }}
                   disabled={Boolean(activeCaseWinner)}
                   placeholder="Ketik kode rahasia, misal: CTF{...}"
-                  className="w-full font-mono text-sm bg-white text-[#18181B] border-3 border-[#18181B] px-4 py-3 focus:outline-none focus:border-stage-purple disabled:bg-surface-muted"
+                  className="w-full font-mono text-sm bg-white text-[#18181B] border-2 border-[#18181B] px-4 py-3 focus:outline-none focus:border-stage-purple disabled:bg-surface-muted"
                 />
                 <button
                   type="button"
@@ -551,7 +577,7 @@ export function ArenaDetektifPemain() {
                     if (e.key === "Enter") simpanProfil();
                   }}
                   placeholder="Contoh: Detektif_Budi"
-                  className="w-full font-mono text-sm bg-white border-3 border-[#18181B] px-4 py-3"
+                  className="w-full font-mono text-sm bg-white border-2 border-[#18181B] px-4 py-3"
                 />
               </label>
 

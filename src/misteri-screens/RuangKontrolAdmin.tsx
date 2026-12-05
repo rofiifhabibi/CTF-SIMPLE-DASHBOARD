@@ -16,19 +16,17 @@ interface KasusAdmin {
 const INITIAL_KASUS: KasusAdmin[] = [
   {
     id: 1,
-    stageLabel: "Stage 01",
+    stageLabel: "Kasus 01",
     judul: "Misteri Brankas Toko Roti",
     cerita: "Pemilik toko lupa kombinasi brankas resep rahasianya dan hanya meninggalkan secarik kertas catatan aneh di meja kasir.",
     kodeRahasia: "CTF{ROTI_MANIS_01}",
     fileBukti: "catatan_roti.txt",
-    selesai: true,
-    pemenang: "RAKA",
-    waktu: "02m 14d",
+    selesai: false,
     clueOn: false,
   },
   {
     id: 2,
-    stageLabel: "Stage 02",
+    stageLabel: "Kasus 02",
     judul: "Pesan Rahasia di Kafe",
     cerita: "Seseorang meninggalkan catatan rahasia sebelum pergi terburu-buru. Periksa isi catatan tersebut untuk menemukan kode kuncinya!",
     kodeRahasia: "CTF{KOPI_SUSU_77}",
@@ -38,7 +36,7 @@ const INITIAL_KASUS: KasusAdmin[] = [
   },
   {
     id: 3,
-    stageLabel: "Stage 03",
+    stageLabel: "Kasus 03",
     judul: "Petunjuk di Balik Foto Dermaga",
     cerita: "Sebuah foto dikirim secara anonim ke kantor polisi. Konon lokasi rahasia tersembunyi di dalam informasi detail file foto ini.",
     kodeRahasia: "CTF{DERMAGA_SENJA_08}",
@@ -48,10 +46,10 @@ const INITIAL_KASUS: KasusAdmin[] = [
   },
 ];
 
-/* Layar 3 PERSIS: MISTERI ARCADE — Ruang Kontrol Admin */
+/* Layar Admin: JEJAK DETEKTIF — Ruang Kontrol Admin */
 export function RuangKontrolAdmin() {
   const [sirineAktif, setSirineAktif] = useState(true);
-  const [bannerPemenang, setBannerPemenang] = useState(true);
+  const [bannerPemenang, setBannerPemenang] = useState(false);
   const [daftarKasus, setDaftarKasus] = useState<KasusAdmin[]>(INITIAL_KASUS);
   const [infoStatus, setInfoStatus] = useState<string | null>(null);
 
@@ -200,7 +198,7 @@ export function RuangKontrolAdmin() {
               <rect x="4" y="4" width="8" height="8" fill="#090D16" />
               <rect x="6" y="6" width="4" height="4" fill="#EF4444" />
             </svg>
-            <h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-[#18181B]">RUANG KONTROL GAME (ADMIN)</h1>
+            <h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-[#18181B]">RUANG KONTROL DETEKTIF (ADMIN)</h1>
           </div>
           <span id="badge-kasus-aktif" data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald px-gutter-md py-gutter-sm border-2 border-[#18181B] rounded-full">
             {daftarKasus.length} KASUS AKTIF

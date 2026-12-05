@@ -3,10 +3,10 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import "./globals.css";
 
 export const meta: MetaFunction = () => [
-  { title: "MISTERI ARCADE" },
+  { title: "JEJAK DETEKTIF — Biro Investigasi Kasus" },
   {
     name: "description",
-    content: "MISTERI ARCADE — game detektif. Pilih detektifmu, buka amplop bukti, kirim KODE RAHASIA, jadi JUARA PERTAMA!",
+    content: "JEJAK DETEKTIF — permainan investigasi kasus. Buka amplop bukti, pecahkan teka-teki, dan temukan KODE RAHASIA!",
   },
 ];
 

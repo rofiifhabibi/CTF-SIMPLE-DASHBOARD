@@ -136,33 +136,38 @@
 }
 
 .arcade-box {
-  border: 3px solid #18181B;
-  border-radius: 12px;
-  box-shadow: 5px 5px 0px #18181B;
+  border: 2.5px solid #18181B;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0px #18181B;
   overflow: hidden;
-  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.arcade-card-interactive:hover {
+  transform: translate(-1px, -3px);
+  box-shadow: 7px 7px 0px #18181B;
 }
 
 .arcade-modal {
   border: 3px solid #18181B;
-  border-radius: 16px;
+  border-radius: 18px;
   box-shadow: 8px 8px 0px #18181B;
   overflow: hidden;
 }
 
 .arcade-btn-3d {
-  border: 3px solid #18181B;
+  border: 2.5px solid #18181B;
   border-bottom-width: 5px;
   border-radius: 10px;
-  transition: transform 120ms ease-out, border-bottom-width 120ms ease-out, filter 120ms ease-out;
+  transition: transform 120ms ease-out, border-bottom-width 120ms ease-out, filter 120ms ease-out, box-shadow 120ms ease-out;
 }
 .arcade-btn-3d:hover:not(:disabled) {
   transform: translateY(-1px);
-  filter: brightness(1.03);
+  filter: brightness(1.04);
 }
 .arcade-btn-3d:active:not(:disabled) {
   transform: translateY(2px);
-  border-bottom-width: 3px;
+  border-bottom-width: 2.5px;
 }
 
 input, textarea {
