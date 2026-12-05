@@ -4,11 +4,11 @@ import { NotificationProvider } from "@/components/notifications";
 import "./globals.css";
 
 export const meta: MetaFunction = () => [
-  { title: "CTF Dashboard" },
+  { title: "MISTERI ARCADE" },
   {
     name: "description",
     content:
-      "Dashboard CTF kartun pastel. Masuk dengan nama saja, unduh attachment, submit flag, raih first blood!",
+      "MISTERI ARCADE — game detektif. Pilih detektifmu, buka amplop bukti, kirim KODE RAHASIA, jadi JUARA PERTAMA!",
   },
 ];
 

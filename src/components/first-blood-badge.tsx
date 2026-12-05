@@ -6,7 +6,7 @@ export function FirstBloodBadge({ firstBlood, className = "" }: { firstBlood: Fi
   if (!firstBlood) {
     return (
       <span data-tour="first-blood" className={`inline-flex items-center gap-1 rounded-full border-2 border-ink/10 bg-paper px-2 py-0.5 text-xs font-bold text-ink-soft ${className}`}>
-        <BloodDrop size={13} /> Belum ada pemenang
+        <BloodDrop size={13} /> Belum ada JUARA PERTAMA
       </span>
     );
   }
@@ -14,9 +14,9 @@ export function FirstBloodBadge({ firstBlood, className = "" }: { firstBlood: Fi
     <span
       data-tour="first-blood"
       className={`inline-flex items-center gap-1 rounded-full border-2 border-firstblood bg-butter px-2 py-0.5 text-xs font-bold text-ink ${className}`}
-      title={`First blood oleh ${firstBlood.userName}`}
+      title={`JUARA PERTAMA oleh ${firstBlood.userName}`}
     >
-      <BloodDrop size={13} /> FIRST BLOOD — {firstBlood.userName}
+      <BloodDrop size={13} /> JUARA PERTAMA — {firstBlood.userName}
     </span>
   );
 }

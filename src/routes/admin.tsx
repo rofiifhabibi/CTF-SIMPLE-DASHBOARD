@@ -95,8 +95,8 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     <main className="mx-auto max-w-5xl px-4 py-6">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <MisteriTypography variant="typography-display" className="flex items-center gap-2 text-xl"><Wrench size={24} /> Admin Panel</MisteriTypography>
-          <p className="text-sm text-ink-soft">Buat & kelola challenge, attachment, clue. Pemenang first blood tetap.</p>
+          <MisteriTypography variant="typography-display" className="flex items-center gap-2 text-xl"><Wrench size={24} /> ATUR MISI</MisteriTypography>
+          <p className="text-sm text-ink-soft">Buat & kelola misi, attachment, clue. Pemenang first blood tetap.</p>
         </div>
         <div className="flex items-center gap-3">
           <SoundToggle />
@@ -107,9 +107,9 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
       <CreateChallenge onCreated={reload} />
 
       <section className="mt-8">
-        <h2 className="mb-3 font-display text-lg font-bold text-ink">Daftar Challenge</h2>
+        <h2 className="mb-3 font-display text-lg font-bold text-ink">Daftar Misi</h2>
         {loading ? <p className="text-ink-soft">Memuat...</p> : challenges.length === 0 ? (
-          <p className="text-ink-soft">Belum ada challenge.</p>
+          <p className="text-ink-soft">Belum ada misi.</p>
         ) : (
           <div className="space-y-4">
             {challenges.map((c) => <ChallengeEditor key={c.id} challenge={c} onChanged={reload} />)}
@@ -151,15 +151,15 @@ function CreateChallenge({ onCreated }: { onCreated: () => void }) {
         }),
       });
       if (res.ok) { setForm({ ...EMPTY_FORM }); setOpen(false); onCreated(); }
-      else { const d = await res.json(); setErr(d.error ?? "Gagal membuat challenge."); }
-    } catch { setErr("Gagal membuat challenge."); }
+      else { const d = await res.json(); setErr(d.error ?? "Gagal membuat misi."); }
+    } catch { setErr("Gagal membuat misi."); }
     finally { setBusy(false); }
   }
 
   return (
     <section className="rounded-3xl border-2 border-ink/10 bg-paper p-5 shadow-chunky-sm">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink"><Plus size={20} /> Buat Challenge</h2>
+        <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink"><Plus size={20} /> Buat Misi</h2>
         <button onClick={() => setOpen((o) => !o)} className="rounded-xl bg-mint px-3 py-1.5 font-bold text-ink shadow-chunky-sm">{open ? "Tutup" : "Buka form"}</button>
       </div>
       {open && (
@@ -173,7 +173,7 @@ function CreateChallenge({ onCreated }: { onCreated: () => void }) {
             </select>
           </Field>
           <Field label="Poin (opsional)"><input type="number" min={0} value={form.points} onChange={(e) => setForm({ ...form, points: e.target.value })} className={inputCls} /></Field>
-          <Field label="Flag *"><input required value={form.flag} onChange={(e) => setForm({ ...form, flag: e.target.value })} placeholder="firstblood{...}" className={inputCls + " font-mono"} /></Field>
+          <Field label="KODE RAHASIA *"><input required value={form.flag} onChange={(e) => setForm({ ...form, flag: e.target.value })} placeholder="firstblood{...}" className={inputCls + " font-mono"} /></Field>
           <Field label="Tipe flag">
             <select value={form.flagType} onChange={(e) => setForm({ ...form, flagType: e.target.value as FlagType })} className={inputCls}>
               <option value="case_insensitive">case_insensitive</option><option value="exact">exact</option>
@@ -183,7 +183,7 @@ function CreateChallenge({ onCreated }: { onCreated: () => void }) {
           <Field label="Deskripsi / info" full><textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className={inputCls} /></Field>
           <label className="flex items-center gap-2 text-sm font-bold text-ink"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Aktif</label>
           <div className="sm:col-span-2">
-            <button type="submit" disabled={busy} className="rounded-2xl border-2 border-ink/20 bg-coral px-4 py-2 font-display font-bold text-white shadow-chunky-sm hover:opacity-90 disabled:opacity-60">{busy ? "Menyimpan..." : "Simpan Challenge"}</button>
+            <button type="submit" disabled={busy} className="rounded-2xl border-2 border-ink/20 bg-coral px-4 py-2 font-display font-bold text-white shadow-chunky-sm hover:opacity-90 disabled:opacity-60">{busy ? "Menyimpan..." : "Simpan Misi"}</button>
             {err && <p role="alert" className="mt-2 text-sm font-bold text-coral">{err}</p>}
           </div>
         </form>
@@ -233,7 +233,7 @@ function ChallengeEditor({ challenge, onChanged }: { challenge: AdminChallenge; 
   }
 
   async function remove() {
-    if (!confirm(`Hapus challenge "${challenge.title}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+    if (!confirm(`Hapus misi "${challenge.title}"? Tindakan ini tidak bisa dibatalkan.`)) return;
     const res = await fetch(`/api/admin/challenges/${challenge.id}`, { method: "DELETE" });
     if (res.ok) onChanged();
   }
@@ -273,7 +273,7 @@ function ChallengeEditor({ challenge, onChanged }: { challenge: AdminChallenge; 
               </select>
             </Field>
             <Field label="Rilis"><input type="datetime-local" value={form.releaseAt} onChange={(e) => setForm({ ...form, releaseAt: e.target.value })} className={inputCls} /></Field>
-            <Field label="Flag baru (kosongkan = tidak ubah)"><input value={form.flag} onChange={(e) => setForm({ ...form, flag: e.target.value })} placeholder="•••••" className={inputCls + " font-mono"} /></Field>
+            <Field label="KODE RAHASIA baru (kosongkan = tidak ubah)"><input value={form.flag} onChange={(e) => setForm({ ...form, flag: e.target.value })} placeholder="•••••" className={inputCls + " font-mono"} /></Field>
             <Field label="Deskripsi" full><textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className={inputCls} /></Field>
             <label className="flex items-center gap-2 text-sm font-bold text-ink"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Aktif</label>
           </div>
@@ -314,9 +314,9 @@ function AttachmentManager({ challengeId, attachments, onChanged }: { challengeI
 
   return (
     <div className="rounded-2xl border-2 border-ink/10 bg-cream p-3">
-      <h4 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><Paperclip size={18} /> Attachment</h4>
+      <h4 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><Paperclip size={18} /> Amplop Bukti</h4>
       <ul className="mb-2 space-y-1">
-        {attachments.length === 0 && <li className="text-xs text-ink-soft">Belum ada attachment.</li>}
+        {attachments.length === 0 && <li className="text-xs text-ink-soft">Belum ada amplop bukti.</li>}
         {attachments.map((a) => (
           <li key={a.id} className="flex items-center justify-between gap-2 rounded-xl bg-paper px-2 py-1 text-sm">
             <span className="truncate font-mono text-xs">{a.filename}</span>
@@ -357,9 +357,9 @@ function ClueManager({ challengeId, clues, onChanged }: { challengeId: string; c
 
   return (
     <div className="rounded-2xl border-2 border-ink/10 bg-cream p-3">
-      <h4 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><Bulb size={18} /> Clue</h4>
+      <h4 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><Bulb size={18} /> Petunjuk</h4>
       <ul className="mb-2 space-y-1">
-        {clues.length === 0 && <li className="text-xs text-ink-soft">Belum ada clue.</li>}
+        {clues.length === 0 && <li className="text-xs text-ink-soft">Belum ada petunjuk.</li>}
         {clues.map((c) => (
           <li key={c.id} className="rounded-xl bg-paper px-2 py-1 text-sm">
             {editing === c.id ? (
@@ -381,7 +381,7 @@ function ClueManager({ challengeId, clues, onChanged }: { challengeId: string; c
         ))}
       </ul>
       <form onSubmit={add} className="flex gap-1">
-        <input value={content} onChange={(e) => setContent(e.target.value)} placeholder="Tambah clue..." className={inputCls} />
+        <input value={content} onChange={(e) => setContent(e.target.value)} placeholder="Tambah petunjuk..." className={inputCls} />
         <button type="submit" className="rounded bg-coral px-3 py-1 text-xs font-bold text-white">tambah</button>
       </form>
     </div>
@@ -396,7 +396,7 @@ function FirstBloodPanel() {
   }, []);
   return (
     <section className="rounded-3xl border-2 border-ink/10 bg-paper p-4 shadow-chunky-sm">
-      <h3 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><BloodDrop size={18} /> First Blood (admin)</h3>
+      <h3 className="mb-2 flex items-center gap-2 font-display font-bold text-ink"><BloodDrop size={18} /> JUARA PERTAMA (admin)</h3>
       <ul className="space-y-1 text-sm">
         {rows.length === 0 && <li className="text-ink-soft">Belum ada data.</li>}
         {rows.map((r) => (

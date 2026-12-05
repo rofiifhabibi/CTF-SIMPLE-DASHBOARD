@@ -15,7 +15,7 @@ export function FlagInput({ challengeId, onSolved }: { challengeId: string; onSo
     const id = loadIdentity();
     if (!id) {
       setState("wrong");
-      setMsg("Masuk dulu dengan nama kamu.");
+      setMsg("Pilih detektifmu dulu.");
       return;
     }
     if (!flag.trim()) return;
@@ -36,16 +36,16 @@ export function FlagInput({ challengeId, onSolved }: { challengeId: string; onSo
         setState("correct");
         setMsg(
           data.alreadySolved
-            ? "Flag benar! Kamu sudah pernah solve."
+            ? "KODE RAHASIA benar! Kamu sudah pernah selesaikan misi."
             : data.isFirstBlood
-              ? "FIRST BLOOD! Kamu yang pertama!"
-              : "Flag benar!"
+              ? "JUARA PERTAMA! Kamu yang pertama!"
+              : "KODE RAHASIA benar!"
         );
         setFlag("");
         onSolved?.();
       } else {
         setState("wrong");
-        setMsg("Flag salah. Coba lagi");
+        setMsg("KODE RAHASIA salah. Coba lagi");
       }
     } catch {
       setState("wrong");
@@ -58,7 +58,7 @@ export function FlagInput({ challengeId, onSolved }: { challengeId: string; onSo
       <MisteriInput
         id={`flag-${challengeId}`}
         secret
-        label="Submit Flag"
+        label="KODE RAHASIA"
         value={flag}
         onChange={(e) => setFlag(e.target.value)}
         placeholder="firstblood{...}"
@@ -71,7 +71,7 @@ export function FlagInput({ challengeId, onSolved }: { challengeId: string; onSo
           tone="victory-mint"
           disabled={state === "loading" || !flag.trim()}
         >
-          {state === "loading" ? "Mengecek..." : "Submit"}
+          {state === "loading" ? "Mengecek..." : "Kirim Kode"}
         </MisteriButton>
       </div>
       <p

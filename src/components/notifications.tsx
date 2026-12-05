@@ -48,17 +48,17 @@ function describe(e: CTFEvent): { kind: Toast["kind"]; title: string; message: s
   const title = p.challengeTitle ?? "Challenge";
   switch (e.type) {
     case "first_blood":
-      return { kind: "first_blood", title: `FIRST BLOOD — ${p.userName ?? "?"}`, message: `${p.userName} pertama menyelesaikan "${title}"!` };
+      return { kind: "first_blood", title: `JUARA PERTAMA — ${p.userName ?? "?"}`, message: `${p.userName} pertama menyelesaikan misi "${title}"!` };
     case "solve":
-      return { kind: "solve", title: `Ada yang solve!`, message: `${p.userName ?? "Seseorang"} menyelesaikan "${title}".` };
+      return { kind: "solve", title: `Ada yang menyelesaikan!`, message: `${p.userName ?? "Seseorang"} menyelesaikan misi "${title}".` };
     case "challenge_created":
-      return { kind: "notice", title: "Challenge baru!", message: `"${title}" baru saja ditambahkan.` };
+      return { kind: "notice", title: "Misi baru!", message: `"${title}" baru saja ditambahkan.` };
     case "challenge_updated":
-      return { kind: "notice", title: "Challenge diperbarui", message: `"${title}" diperbarui admin.` };
+      return { kind: "notice", title: "Misi diperbarui", message: `"${title}" diperbarui admin.` };
     case "clue_added":
-      return { kind: "notice", title: "Clue baru", message: `Ada clue baru di "${title}".` };
+      return { kind: "notice", title: "Petunjuk baru", message: `Ada petunjuk baru di "${title}".` };
     case "attachment_added":
-      return { kind: "notice", title: "Attachment baru", message: `File ditambahkan di "${title}".` };
+      return { kind: "notice", title: "Amplop bukti baru", message: `Amplop bukti ditambahkan di "${title}".` };
     default:
       return null;
   }

@@ -17,7 +17,7 @@ export function Podium({ title, winnerName, solvedAt }: { title: string; winnerN
       <div className="mb-2 text-center">
         <div className="text-coral">{hasWinner ? <Trophy size={34} /> : <Target size={34} />}</div>
         <figcaption className="max-w-[10rem] truncate font-display font-bold text-ink" title={winnerName ?? undefined}>
-          {hasWinner ? winnerName : "Belum ada pemenang"}
+          {hasWinner ? winnerName : "Belum ada JUARA PERTAMA"}
         </figcaption>
         <p className="max-w-[10rem] truncate text-xs text-ink-soft" title={title}>{title}</p>
         {solvedAt && <p className="text-[10px] text-ink-soft/70">{formatTime(solvedAt)}</p>}
@@ -43,8 +43,8 @@ export function PodiumSection({ challenges }: { challenges: PublicChallenge[] })
   if (!challenges.length) return null;
   return (
     <section className="mt-10 rounded-3xl border-2 border-ink/10 bg-paper p-5 shadow-chunky-sm">
-      <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-ink"><Trophy size={22} /> Podium Pemenang</h2>
-      <p className="mb-4 text-sm text-ink-soft">Tiap challenge CTF punya 1 pemenang (first blood). Di akhir, pemenang ditampilkan di podium.</p>
+      <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-ink"><Trophy size={22} /> Podium Juara</h2>
+      <p className="mb-4 text-sm text-ink-soft">Tiap misi punya 1 pemenang (JUARA PERTAMA). Di akhir, pemenang ditampilkan di podium.</p>
       <div className="flex flex-wrap justify-center gap-6">
         {challenges.map((c) => (
           <Podium

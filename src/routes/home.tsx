@@ -73,17 +73,17 @@ function NameEntry({ onEnter }: { onEnter: (id: Identity) => void }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6">
       <MisteriCard className="w-full max-w-md p-8 text-center">
-        <MisteriTypography variant="typography-display" className="text-2xl">CTF Dashboard</MisteriTypography>
-        <p className="mt-3 text-sm text-ink-soft">Tidak perlu daftar. Cukup ketik nama kamu untuk masuk.</p>
+        <MisteriTypography variant="typography-display" className="text-2xl">PILIH DETEKTIFMU</MisteriTypography>
+        <p className="mt-3 text-sm text-ink-soft">Pilih detektifmu. Tidak perlu daftar.</p>
         <form onSubmit={submit} className="mt-6 space-y-3">
           <MisteriInput
             id="name"
-            label="Masukkan nama kamu"
+            label="Nama detektifmu"
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={40}
-            placeholder="Masukkan nama kamu"
+            placeholder="Nama detektifmu"
             className="w-full text-center"
           />
           <MisteriButton type="submit" variant="button-primary" tone="stage-purple" disabled={busy} className="w-full">
@@ -144,7 +144,7 @@ function Dashboard({
     <main className="mx-auto max-w-6xl px-4 py-6">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <MisteriTypography variant="typography-display" className="text-xl">CTF Dashboard</MisteriTypography>
+          <MisteriTypography variant="typography-display" className="text-xl">MISTERI ARCADE</MisteriTypography>
           <p className="mt-1 text-sm text-ink-soft" data-tour="identity">
             Halo, <span className="font-bold text-ink">{identity.name}</span>!{" "}
             <button onClick={onLogout} className="font-bold text-coral underline">ganti nama</button>
@@ -161,14 +161,14 @@ function Dashboard({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <section data-tour="challenges">
-          <h2 className="mb-3 font-display text-lg font-bold text-ink">Challenges</h2>
+          <h2 className="mb-3 font-display text-lg font-bold text-ink">Misi</h2>
           {loading ? (
-            <p className="text-ink-soft">Memuat challenge...</p>
+            <p className="text-ink-soft">Memuat misi...</p>
           ) : challenges.length === 0 ? (
             <div className="rounded-3xl border-2 border-dashed border-ink/20 bg-paper p-8 text-center">
               <div className="text-ink-soft"><Puzzle size={42} /></div>
-              <p className="mt-2 font-display font-bold text-ink">Belum ada challenge</p>
-              <p className="text-sm text-ink-soft">Admin belum membuat soal. Pantau terus!</p>
+              <p className="mt-2 font-display font-bold text-ink">Belum ada misi</p>
+              <p className="text-sm text-ink-soft">Admin belum membuat misi. Pantau terus!</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -178,7 +178,7 @@ function Dashboard({
         </section>
 
         <aside data-tour="solve-feed">
-          <h2 className="mb-3 font-display text-lg font-bold text-ink">Feed Solve</h2>
+          <h2 className="mb-3 font-display text-lg font-bold text-ink">Feed Misi</h2>
           <div className="max-h-[70vh] overflow-y-auto rounded-3xl border-2 border-ink/10 bg-paper p-3 shadow-chunky-sm">
             <SolveFeed events={events} />
           </div>

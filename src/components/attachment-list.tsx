@@ -9,7 +9,7 @@ function formatSize(n: number) {
 
 /** AttachmentList + tombol unduh (FR-02). */
 export function AttachmentList({ attachments }: { attachments: Attachment[] }) {
-  if (!attachments.length) return <p className="text-sm text-ink-soft">Tidak ada attachment.</p>;
+  if (!attachments.length) return <p className="text-sm text-ink-soft">Tidak ada amplop bukti.</p>;
   return (
     <ul className="space-y-2">
       {attachments.map((a) => (
@@ -25,7 +25,7 @@ export function AttachmentList({ attachments }: { attachments: Attachment[] }) {
             download={a.filename}
             className="shrink-0 rounded-xl border-2 border-ink/20 bg-sky px-3 py-1.5 text-sm font-bold text-ink shadow-chunky-sm hover:opacity-90"
           >
-            Unduh <ArrowDown size={14} className="inline" />
+            Buka amplop <ArrowDown size={14} className="inline" />
           </a>
         </li>
       ))}

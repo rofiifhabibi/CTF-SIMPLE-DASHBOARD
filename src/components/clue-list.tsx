@@ -2,7 +2,7 @@ import type { Clue } from "@/lib/types";
 
 /** ClueList kartun. */
 export function ClueList({ clues }: { clues: Clue[] }) {
-  if (!clues.length) return <p className="text-sm text-ink-soft">Belum ada clue. Coba lihat attachment.</p>;
+  if (!clues.length) return <p className="text-sm text-ink-soft">Belum ada petunjuk. Coba lihat amplop bukti.</p>;
   return (
     <ol className="space-y-2">
       {clues.map((c, i) => (
