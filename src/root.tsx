@@ -1,14 +1,12 @@
 import type { MetaFunction } from "react-router";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
-import { NotificationProvider } from "@/components/notifications";
 import "./globals.css";
 
 export const meta: MetaFunction = () => [
   { title: "MISTERI ARCADE" },
   {
     name: "description",
-    content:
-      "MISTERI ARCADE — game detektif. Pilih detektifmu, buka amplop bukti, kirim KODE RAHASIA, jadi JUARA PERTAMA!",
+    content: "MISTERI ARCADE — game detektif. Pilih detektifmu, buka amplop bukti, kirim KODE RAHASIA, jadi JUARA PERTAMA!",
   },
 ];
 
@@ -27,8 +25,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Meta />
         <Links />
       </head>
-      <body>
-        <NotificationProvider>{children}</NotificationProvider>
+      <body className="min-h-[1024px] bg-deep-indigo font-body">
+        {children}
         <ScrollRestoration />
         <Scripts />
       </body>
