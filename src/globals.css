@@ -126,36 +126,34 @@
   --ease-live-blink: steps(2, end);
 }
 
-/* ---- Gaya Neo-Playful Arcade (lembut, modern, tidak kaku) ---- */
+/* ---- Gaya Bersih Full-Width Neo-Playful (background polos hangat) ---- */
 .bg-deep-indigo {
-  background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 50%, #0F766E 100%);
+  background-color: #F4EFE6;
 }
 
 .board-grid-bg {
-  background-color: #FFFDF7;
-  background-image: radial-gradient(rgba(30, 58, 138, 0.1) 1.5px, transparent 1.5px);
-  background-size: 22px 22px;
+  background-color: #F4EFE6;
 }
 
 .arcade-box {
-  border: 3px solid #1E293B;
-  border-radius: 16px;
-  box-shadow: 0 6px 0 #1E293B, 0 12px 24px rgba(15, 23, 42, 0.12);
+  border: 3px solid #18181B;
+  border-radius: 12px;
+  box-shadow: 5px 5px 0px #18181B;
   overflow: hidden;
-  transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
 }
 
 .arcade-modal {
-  border: 3px solid #1E293B;
-  border-radius: 20px;
-  box-shadow: 0 10px 0 #1E293B, 0 20px 40px rgba(15, 23, 42, 0.25);
+  border: 3px solid #18181B;
+  border-radius: 16px;
+  box-shadow: 8px 8px 0px #18181B;
   overflow: hidden;
 }
 
 .arcade-btn-3d {
-  border: 3px solid #1E293B;
+  border: 3px solid #18181B;
   border-bottom-width: 5px;
-  border-radius: 12px;
+  border-radius: 10px;
   transition: transform 120ms ease-out, border-bottom-width 120ms ease-out, filter 120ms ease-out;
 }
 .arcade-btn-3d:hover:not(:disabled) {
@@ -168,7 +166,7 @@
 }
 
 input, textarea {
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 @keyframes livePulse {
@@ -180,15 +178,15 @@ input, textarea {
 @layer base {
   :root { color-scheme: light; }
   html {
-    background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 50%, #0F766E 100%);
+    background-color: #F4EFE6;
     min-height: 100%;
   }
   body {
-    background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 50%, #0F766E 100%);
-    color: var(--color-on-warm-cream);
+    background-color: #F4EFE6;
+    color: #18181B;
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
-    min-height: 1024px;
+    min-height: 100vh;
   }
   :focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
   code, kbd, samp, pre, .font-mono { font-family: var(--font-mono); }

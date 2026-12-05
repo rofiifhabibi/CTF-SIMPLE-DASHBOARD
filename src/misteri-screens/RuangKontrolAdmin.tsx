@@ -190,24 +190,24 @@ export function RuangKontrolAdmin() {
   const clueLabel = (on: boolean) => `Tampilkan Petunjuk (Clue): ${on ? "ON" : "OFF"}`;
 
   return (
-    <div className="min-h-[1024px] bg-deep-indigo text-on-warm-cream p-gutter-md font-body relative md:p-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
-      <div className="max-w-[1280px] mx-auto board-grid-bg arcade-box flex flex-col">
+    <div className="min-h-screen w-full bg-[#F4EFE6] text-[#18181B] font-body relative">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
         {/* 1. HEADER MARKAS ADMIN */}
-        <header className="bg-pixel-ink text-on-pixel-ink border-b-4 border-pixel-ink px-gutter-lg py-gutter-md flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-md">
+        <header className="arcade-box bg-white text-[#18181B] px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
             <svg className="w-8 h-8 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <rect x="2" y="2" width="12" height="12" fill="#FACC15" />
               <rect x="4" y="4" width="8" height="8" fill="#090D16" />
               <rect x="6" y="6" width="4" height="4" fill="#EF4444" />
             </svg>
-            <h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-arcade-yellow">RUANG KONTROL GAME (ADMIN)</h1>
+            <h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-[#18181B]">RUANG KONTROL GAME (ADMIN)</h1>
           </div>
-          <span id="badge-kasus-aktif" data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald px-gutter-md py-gutter-sm border-2 border-surface rounded-full">
+          <span id="badge-kasus-aktif" data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald px-gutter-md py-gutter-sm border-2 border-[#18181B] rounded-full">
             {daftarKasus.length} KASUS AKTIF
           </span>
         </header>
 
-        <main className="p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-xl">
+        <main className="flex flex-col gap-6 sm:gap-8">
           {/* 2. PANEL SIRINE & KONTROL UTAMA */}
           <section aria-label="Panel Sirine dan Kontrol Utama" className="arcade-box bg-surface text-on-surface p-gutter-lg flex flex-col gap-gutter-lg">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md border-b-4 border-pixel-ink pb-gutter-lg">

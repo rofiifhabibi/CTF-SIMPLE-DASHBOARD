@@ -2,10 +2,11 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
 /** MISTERI ARCADE — rebuild total. Hanya 3 layar PERSIS contoh design + API. */
 export default [
-  // ---------- 3 layar PERSIS contoh ----------
-  index("routes/pilih-detektifmu.tsx"),                       // Layar 2: PILIH DETEKTIFMU
-  route("arena", "routes/arena.tsx"),                         // Layar 1: ARENA DETEKTIF PEMAIN
-  route("admin", "routes/ruang-kontrol-admin.tsx"),           // Layar 3: RUANG KONTROL ADMIN
+  // ---------- Halaman Utama & Layar ----------
+  index("routes/arena.tsx"),                                 // Layar Utama: Pilihan Kasus (Arena Detektif)
+  route("arena", "routes/arena.tsx", { id: "arena-alias" }), // Alias Arena Detektif
+  route("pilih-detektifmu", "routes/pilih-detektifmu.tsx"),   // Layar Pilih Detektifmu
+  route("admin", "routes/ruang-kontrol-admin.tsx"),           // Layar Ruang Kontrol Admin
 
   // ---------- API (backend, tidak mengubah tampilan) ----------
   route("api/session", "routes/api.session.tsx"),

@@ -1,15 +1,80 @@
 import { useEffect, useState } from "react";
 import { AVATARS, loadSavedPlayer, savePlayer } from "./avatars";
 
-/* Layar 1 PERSIS: MISTERI ARCADE — Arena Detektif (pemain) */
-const DAFTAR_NAMA = ["Detektif_Dina", "Detektif_Budi", "Detektif_Sari"];
+interface CaseItem {
+  id: 1 | 2 | 3;
+  stage: string;
+  kategori: string;
+  stars: string;
+  headerBg: string;
+  headerText: string;
+  judul: string;
+  cerita: string;
+  fileBukti: string;
+  isiAmplop: string;
+  clue?: string;
+  jawabanBenar: string;
+  defaultWinner?: string;
+  defaultWaktu?: string;
+}
+
+const CASES: CaseItem[] = [
+  {
+    id: 1,
+    stage: "STAGE 01",
+    kategori: "SANDI KUNO",
+    stars: "★☆☆",
+    headerBg: "bg-stage-purple",
+    headerText: "text-on-stage-purple",
+    judul: "Misteri Brankas Toko Roti",
+    cerita:
+      "Pemilik toko lupa kombinasi brankas resep rahasianya dan hanya meninggalkan secarik kertas catatan aneh di meja kasir.",
+    fileBukti: "catatan_roti.txt",
+    isiAmplop:
+      "Isi Amplop catatan_roti.txt:\n\nResep rahasia tersimpan di balik sandi sederhana.\nKODE RAHASIA = CTF{ROTI_MANIS_01}",
+    jawabanBenar: "CTF{ROTI_MANIS_01}",
+    defaultWinner: "RAKA",
+    defaultWaktu: "02m 14d",
+  },
+  {
+    id: 2,
+    stage: "STAGE 02",
+    kategori: "JEJAK PESAN",
+    stars: "★★☆",
+    headerBg: "bg-stage-blue",
+    headerText: "text-white",
+    judul: "Pesan Rahasia di Kafe",
+    cerita:
+      "Seseorang meninggalkan catatan rahasia sebelum pergi terburu-buru. Periksa isi catatan tersebut untuk menemukan kode kuncinya!",
+    fileBukti: "catatan_kafe.zip",
+    isiAmplop:
+      "Isi Amplop catatan_kafe.zip:\n\nPesanan meja 4: 2x Kopi Susu Gula Aren.\nCatatan tersembunyi di baris bawah:\nKODE RAHASIA = CTF{KOPI_SUSU_77}",
+    clue: "PETUNJUK INSPEKTUR: Coba buka file tersembunyi atau baca baris paling bawah!",
+    jawabanBenar: "CTF{KOPI_SUSU_77}",
+  },
+  {
+    id: 3,
+    stage: "STAGE 03",
+    kategori: "FOTO MISTERIUS",
+    stars: "★★★",
+    headerBg: "bg-stage-orange",
+    headerText: "text-white",
+    judul: "Petunjuk di Balik Foto Dermaga",
+    cerita:
+      "Sebuah foto dikirim secara anonim ke kantor polisi. Konon lokasi rahasia tersembunyi di dalam informasi detail file foto ini.",
+    fileBukti: "foto_dermaga.jpg",
+    isiAmplop:
+      "Informasi Detail Foto (foto_dermaga.jpg):\n\nLokasi: Dermaga Utara No. 8\nKamera: PixelCam 16\nCatatan Pemilik: CTF{DERMAGA_SENJA_08}",
+    jawabanBenar: "CTF{DERMAGA_SENJA_08}",
+  },
+];
 
 function CrownIcon({ active }: { active: boolean }) {
   if (!active) {
     return (
-      <svg className="w-5 h-5 shrink-0 opacity-60" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <rect x="2" y="6" width="12" height="6" fill="#7471A7" />
-        <rect x="7" y="3" width="2" height="3" fill="#7471A7" />
+      <svg className="w-5 h-5 shrink-0 opacity-50" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="2" y="6" width="12" height="6" fill="#94A3B8" />
+        <rect x="7" y="3" width="2" height="3" fill="#94A3B8" />
       </svg>
     );
   }
@@ -25,313 +90,478 @@ function CrownIcon({ active }: { active: boolean }) {
   );
 }
 
+/* Layar Utama: MISTERI ARCADE — Pilihan Kasus (Full-Width) */
 export function ArenaDetektifPemain() {
   const [namaPemain, setNamaPemain] = useState("Detektif_Dina");
   const [avatarName, setAvatarName] = useState("Detektif Rambut Ungu");
-  const [winner2, setWinner2] = useState<string | null>(null);
-  const [winner3, setWinner3] = useState<string | null>(null);
-  const [solved2, setSolved2] = useState(false);
-  const [solved3, setSolved3] = useState(false);
-  const [amplop, setAmplop] = useState<{ judul: string; isi: string } | null>(null);
 
-  const [kode2, setKode2] = useState("");
-  const [kode3, setKode3] = useState("");
-  const [feedback2, setFeedback2] = useState<{ ok: boolean; text: string } | null>(null);
-  const [feedback3, setFeedback3] = useState<{ ok: boolean; text: string } | null>(null);
+  const [winners, setWinners] = useState<Record<number, { name: string; waktu: string }>>({
+    1: { name: "RAKA", waktu: "02m 14d" },
+  });
+
+  // Modal investigasi kasus yang sedang dibuka
+  const [activeCaseId, setActiveCaseId] = useState<1 | 2 | 3 | null>(null);
+  const [amplopTerbuka, setAmplopTerbuka] = useState(false);
+  const [kodeInput, setKodeInput] = useState("");
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Modal ganti profil detektif
+  const [gantiOpen, setGantiOpen] = useState(false);
+  const [draftNama, setDraftNama] = useState("");
+  const [draftAvatar, setDraftAvatar] = useState(AVATARS[3].name);
 
   useEffect(() => {
     const saved = loadSavedPlayer();
     if (saved) {
       setNamaPemain(saved.name);
       setAvatarName(saved.avatarName);
+      setDraftAvatar(saved.avatarName);
     }
   }, []);
 
-  function bukaAmplop(namaFile: string, isi: string) {
-    setAmplop({ judul: namaFile, isi });
+  function bukaKasus(c: CaseItem) {
+    setActiveCaseId(c.id);
+    setAmplopTerbuka(false);
+    setKodeInput("");
+    setFeedback(null);
   }
 
-  function kirimKode(stage: 2 | 3, jawabanBenar: string) {
-    const val = (stage === 2 ? kode2 : kode3).trim();
-    if (val === jawabanBenar) {
-      const nama = namaPemain;
-      if (stage === 2) {
-        setSolved2(true);
-        setKode2("KASUS SELESAI");
-        setWinner2(nama);
-        setFeedback2({ ok: true, text: `JUARA PERTAMA: ${nama.toUpperCase()}!` });
-      } else {
-        setSolved3(true);
-        setKode3("KASUS SELESAI");
-        setWinner3(nama);
-        setFeedback3({ ok: true, text: `JUARA PERTAMA: ${nama.toUpperCase()}!` });
-      }
+  function kirimKode(c: CaseItem) {
+    if (kodeInput.trim() === c.jawabanBenar) {
+      setWinners((prev) => ({
+        ...prev,
+        [c.id]: { name: namaPemain.toUpperCase(), waktu: "01m 28d" },
+      }));
+      setFeedback({
+        ok: true,
+        text: `JUARA PERTAMA: ${namaPemain.toUpperCase()}! Kasus berhasil dipecahkan.`,
+      });
     } else {
-      const fb = { ok: false, text: "Kode belum tepat! Coba periksa amplop bukti lagi." };
-      if (stage === 2) setFeedback2(fb);
-      else setFeedback3(fb);
+      setFeedback({
+        ok: false,
+        text: "Kode belum tepat! Coba buka dan periksa amplop bukti lagi.",
+      });
     }
   }
 
-  function gantiProfil() {
-    const idx = (DAFTAR_NAMA.indexOf(namaPemain) + 1) % DAFTAR_NAMA.length;
-    const nextName = DAFTAR_NAMA[idx];
+  function bukaModalGanti() {
+    setDraftNama(namaPemain);
+    setDraftAvatar(avatarName);
+    setGantiOpen(true);
+  }
+
+  function simpanProfil() {
+    const nextName = draftNama.trim() || "Detektif_Dina";
     setNamaPemain(nextName);
-    savePlayer({ name: nextName, avatarName });
+    setAvatarName(draftAvatar);
+    savePlayer({ name: nextName, avatarName: draftAvatar });
+    setGantiOpen(false);
   }
 
   const activeAvatar = AVATARS.find((a) => a.name === avatarName) ?? AVATARS[3];
-  const kasus2On = winner2 != null;
-  const kasus3On = winner3 != null;
+  const activeCase = CASES.find((c) => c.id === activeCaseId) ?? null;
+  const activeCaseWinner = activeCase ? winners[activeCase.id] : undefined;
 
   return (
-    <div className="min-h-[1024px] bg-deep-indigo text-on-warm-cream p-gutter-md font-body md:p-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
-      {/* Kabinet Arcade Utama */}
-      <div className="max-w-[1280px] mx-auto board-grid-bg arcade-box flex flex-col">
-        {/* 1. ARCADE TOP HUD BAR */}
-        <header className="bg-pixel-ink text-on-pixel-ink border-b-4 border-pixel-ink px-gutter-lg py-gutter-md flex flex-col lg:flex-row items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-md flex-wrap justify-center lg:justify-start">
-            <div className="flex items-center gap-gutter-sm">
+    <div className="min-h-screen w-full bg-[#F4EFE6] text-[#18181B] font-body">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
+        {/* 1. TOP NAVIGATION / ARCADE HUD BAR */}
+        <header className="arcade-box bg-white px-5 py-4 flex flex-col lg:flex-row items-center justify-between gap-4">
+          {/* Kiri: Logo + LIVE GAME */}
+          <div className="flex items-center gap-3 flex-wrap justify-center lg:justify-start">
+            <div className="flex items-center gap-2.5">
               <svg className="w-8 h-8 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <rect x="3" y="2" width="6" height="2" fill="#FACC15" />
                 <rect x="2" y="4" width="2" height="4" fill="#FACC15" />
                 <rect x="8" y="4" width="2" height="4" fill="#FACC15" />
                 <rect x="3" y="8" width="6" height="2" fill="#FACC15" />
                 <rect x="4" y="4" width="4" height="4" fill="#A7F3D0" />
-                <rect x="9" y="9" width="2" height="2" fill="#FFFFFF" />
+                <rect x="9" y="9" width="2" height="2" fill="#18181B" />
                 <rect x="11" y="11" width="3" height="3" fill="#EA580C" />
               </svg>
-              <h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-arcade-yellow tracking-wide">MISTERI ARCADE</h1>
+              <h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-[#18181B] tracking-wide">
+                MISTERI ARCADE
+              </h1>
             </div>
-            <span data-design-text-token="label-sm" className="live-badge-blink font-label text-label-sm px-gutter-sm py-gutter-xs border-2 border-surface rounded-full">LIVE GAME</span>
+            <span data-design-text-token="label-sm" className="live-badge-blink font-label text-label-sm px-2.5 py-1 border-2 border-[#18181B] rounded-full">
+              LIVE GAME
+            </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-gutter-sm w-full lg:w-auto" aria-label="Papan Mahkota Juara">
-            <div className="bg-victory-mint text-on-victory-mint border-2 border-surface rounded-xl px-gutter-sm py-gutter-xs flex items-center gap-gutter-sm">
-              <CrownIcon active={true} />
-              <div className="min-w-0">
-                <div data-design-text-token="label-sm" className="font-label text-label-sm text-pixel-ink">KASUS 1</div>
-                <div data-design-text-token="body-md" className="font-title text-body-md font-extrabold text-pixel-ink leading-tight">RAKA</div>
-              </div>
-            </div>
-            <div id="hud-kasus-2" className={["border-2 rounded-xl px-gutter-sm py-gutter-xs flex items-center gap-gutter-sm transition-colors", kasus2On ? "bg-victory-mint text-on-victory-mint border-surface" : "bg-slate-800/80 text-on-deep-indigo border-arcade-yellow"].join(" ")}>
-              <CrownIcon active={kasus2On} />
-              <div className="min-w-0">
-                <div data-design-text-token="label-sm" className={["font-label text-label-sm", kasus2On ? "text-pixel-ink" : "text-arcade-yellow"].join(" ")}>KASUS 2</div>
-                <div id="hud-kasus-2-winner" data-design-text-token="body-md" className={["font-body text-body-md leading-tight", kasus2On ? "font-title font-extrabold text-pixel-ink" : "text-on-deep-indigo"].join(" ")}>{winner2 ?? "BELUM ADA JUARA"}</div>
-              </div>
-            </div>
-            <div id="hud-kasus-3" className={["border-2 rounded-xl px-gutter-sm py-gutter-xs flex items-center gap-gutter-sm transition-colors", kasus3On ? "bg-victory-mint text-on-victory-mint border-surface" : "bg-slate-800/80 text-on-deep-indigo border-arcade-yellow"].join(" ")}>
-              <CrownIcon active={kasus3On} />
-              <div className="min-w-0">
-                <div data-design-text-token="label-sm" className={["font-label text-label-sm", kasus3On ? "text-pixel-ink" : "text-arcade-yellow"].join(" ")}>KASUS 3</div>
-                <div id="hud-kasus-3-winner" data-design-text-token="body-md" className={["font-body text-body-md leading-tight", kasus3On ? "font-title font-extrabold text-pixel-ink" : "text-on-deep-indigo"].join(" ")}>{winner3 ?? "BELUM ADA JUARA"}</div>
-              </div>
-            </div>
+          {/* Tengah: Papan Mahkota Juara */}
+          <div className="grid grid-cols-3 gap-2.5 w-full lg:w-auto" aria-label="Papan Mahkota Juara">
+            {CASES.map((c) => {
+              const win = winners[c.id];
+              const solved = Boolean(win);
+              return (
+                <div
+                  key={c.id}
+                  id={`hud-kasus-${c.id}`}
+                  className={[
+                    "border-2 border-[#18181B] rounded-lg px-3 py-1.5 flex items-center gap-2 transition-colors",
+                    solved ? "bg-victory-mint text-[#18181B]" : "bg-[#F4EFE6] text-[#52525B]",
+                  ].join(" ")}
+                >
+                  <CrownIcon active={solved} />
+                  <div className="min-w-0">
+                    <div className="font-label text-[9px] text-[#18181B]">KASUS {c.id}</div>
+                    <div
+                      id={`hud-kasus-${c.id}-winner`}
+                      className={[
+                        "text-xs truncate",
+                        solved ? "font-title font-extrabold text-[#18181B]" : "font-body font-semibold text-[#71717A]",
+                      ].join(" ")}
+                    >
+                      {win ? win.name : "BELUM ADA JUARA"}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="bg-surface text-on-surface border-2 border-arcade-yellow rounded-xl px-gutter-md py-gutter-xs flex items-center gap-gutter-sm shrink-0">
-            <span data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-yellow text-on-arcade-yellow px-gutter-xs py-gutter-xs border-2 border-pixel-ink rounded-md">1UP</span>
-            <svg id="active-player-avatar" className="w-8 h-8 shrink-0 border-2 border-pixel-ink rounded-lg bg-clue-butter" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          {/* Kanan: Profil Pemain 1UP */}
+          <div className="bg-[#FFFBEB] border-2 border-[#18181B] rounded-xl px-3 py-1.5 flex items-center gap-2.5 shrink-0">
+            <span className="font-label text-[9px] bg-arcade-yellow text-[#18181B] px-2 py-1 border-2 border-[#18181B] rounded-md">
+              1UP
+            </span>
+            <svg id="active-player-avatar" className="w-8 h-8 shrink-0 border-2 border-[#18181B] rounded-lg bg-white" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               {activeAvatar.svg}
             </svg>
-            <span id="active-player-name" data-design-text-token="title-md" className="font-title text-title-md text-on-surface">{namaPemain}</span>
-            <button id="btn-ganti-profil" type="button" onClick={gantiProfil} className="arcade-btn-3d bg-arcade-yellow text-on-arcade-yellow px-gutter-sm py-gutter-xs font-label text-label-sm cursor-pointer">
-              <span data-design-text-token="label-sm">Ganti</span>
+            <span id="active-player-name" className="font-title text-sm font-extrabold text-[#18181B]">
+              {namaPemain}
+            </span>
+            <button
+              id="btn-ganti-profil"
+              type="button"
+              onClick={bukaModalGanti}
+              className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-2.5 py-1 font-label text-[10px] cursor-pointer"
+            >
+              Ganti
             </button>
           </div>
         </header>
 
-        {/* KONTEN UTAMA */}
-        <main className="p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-xl">
-          {/* 2. KOTAK DIALOG INSPEKTUR */}
-          <section aria-label="Dialog Inspektur Piksel" className="arcade-box bg-surface text-on-surface p-gutter-md md:p-gutter-lg grid grid-cols-1 md:grid-cols-[140px_1fr] gap-gutter-lg items-center">
-            <div className="bg-slate-800 border-4 border-pixel-ink rounded-2xl p-gutter-sm flex items-center justify-center w-[140px] h-[140px] mx-auto md:mx-0 shrink-0">
-              <svg className="w-28 h-28" viewBox="0 0 32 32" fill="none" aria-label="Potret Inspektur Piksel">
-                <rect x="8" y="3" width="16" height="3" fill="#78350F" />
-                <rect x="6" y="6" width="20" height="3" fill="#92400E" />
-                <rect x="6" y="8" width="20" height="2" fill="#FACC15" />
-                <rect x="3" y="10" width="26" height="2" fill="#78350F" />
-                <rect x="8" y="12" width="16" height="10" fill="#FDE68A" />
-                <rect x="7" y="12" width="2" height="5" fill="#4B5563" />
-                <rect x="23" y="12" width="2" height="5" fill="#4B5563" />
-                <rect x="11" y="14" width="2" height="3" fill="#090D16" />
-                <rect x="19" y="14" width="2" height="3" fill="#090D16" />
-                <rect x="10" y="18" width="12" height="2" fill="#374151" />
-                <rect x="9" y="19" width="3" height="1" fill="#374151" />
-                <rect x="20" y="19" width="3" height="1" fill="#374151" />
-                <rect x="6" y="22" width="20" height="10" fill="#B45309" />
-                <rect x="13" y="22" width="6" height="10" fill="#FFFFFF" />
-                <rect x="15" y="23" width="2" height="7" fill="#EF4444" />
-                <rect x="23" y="17" width="6" height="2" fill="#090D16" />
-                <rect x="22" y="19" width="2" height="4" fill="#090D16" />
-                <rect x="28" y="19" width="2" height="4" fill="#090D16" />
-                <rect x="23" y="23" width="6" height="2" fill="#090D16" />
-                <rect x="24" y="19" width="4" height="4" fill="#A7F3D0" />
-                <rect x="25" y="25" width="2" height="5" fill="#78350F" />
-              </svg>
+        {/* 2. DIALOG INSPEKTUR PIKSEL */}
+        <section aria-label="Dialog Inspektur Piksel" className="arcade-box bg-white p-5 sm:p-6 grid grid-cols-1 md:grid-cols-[112px_1fr] gap-5 items-center">
+          <div className="bg-[#1E293B] border-3 border-[#18181B] rounded-xl p-2 flex items-center justify-center w-[112px] h-[112px] mx-auto md:mx-0 shrink-0">
+            <svg className="w-24 h-24" viewBox="0 0 32 32" fill="none" aria-label="Potret Inspektur Piksel">
+              <rect x="8" y="3" width="16" height="3" fill="#78350F" />
+              <rect x="6" y="6" width="20" height="3" fill="#92400E" />
+              <rect x="6" y="8" width="20" height="2" fill="#FACC15" />
+              <rect x="3" y="10" width="26" height="2" fill="#78350F" />
+              <rect x="8" y="12" width="16" height="10" fill="#FDE68A" />
+              <rect x="7" y="12" width="2" height="5" fill="#4B5563" />
+              <rect x="23" y="12" width="2" height="5" fill="#4B5563" />
+              <rect x="11" y="14" width="2" height="3" fill="#090D16" />
+              <rect x="19" y="14" width="2" height="3" fill="#090D16" />
+              <rect x="10" y="18" width="12" height="2" fill="#374151" />
+              <rect x="9" y="19" width="3" height="1" fill="#374151" />
+              <rect x="20" y="19" width="3" height="1" fill="#374151" />
+              <rect x="6" y="22" width="20" height="10" fill="#B45309" />
+              <rect x="13" y="22" width="6" height="10" fill="#FFFFFF" />
+              <rect x="15" y="23" width="2" height="7" fill="#EF4444" />
+              <rect x="23" y="17" width="6" height="2" fill="#090D16" />
+              <rect x="22" y="19" width="2" height="4" fill="#090D16" />
+              <rect x="28" y="19" width="2" height="4" fill="#090D16" />
+              <rect x="23" y="23" width="6" height="2" fill="#090D16" />
+              <rect x="24" y="19" width="4" height="4" fill="#A7F3D0" />
+              <rect x="25" y="25" width="2" height="5" fill="#78350F" />
+            </svg>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="font-label text-[10px] bg-[#1E293B] text-arcade-yellow px-3 py-1 rounded-full">
+                INSPEKTUR PIKSEL
+              </span>
+              <span className="font-body text-sm text-[#52525B] font-bold">
+                Kepala Detektif Arcade
+              </span>
             </div>
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex items-center gap-gutter-sm">
-                <span data-design-text-token="label-sm" className="font-label text-label-sm bg-slate-800 text-arcade-yellow px-gutter-sm py-gutter-xs border-2 border-pixel-ink rounded-full">INSPEKTUR PIKSEL</span>
-                <span data-design-text-token="body-md" className="font-body text-body-md text-on-surface-muted font-bold">Kepala Detektif Arcade</span>
-              </div>
-              <p data-design-text-token="body-lg" className="font-body text-body-lg text-on-surface leading-relaxed">
-                "Halo Detektif! Ada 3 misteri yang harus dipecahkan. Unduh amplop bukti, temukan kode rahasianya, dan jadilah pemenang pertama di tiap kasus!"
-              </p>
+            <p className="font-body text-base sm:text-lg text-[#18181B] leading-relaxed">
+              "Halo Detektif! Pilih salah satu kasus di bawah ini, buka amplop buktinya, temukan kode rahasianya, dan jadilah pemenang pertama!"
+            </p>
+          </div>
+        </section>
+
+        {/* 3. PILIHAN KASUS (CASE SELECTION CARDS) */}
+        <section aria-label="Pilihan Kasus Misteri">
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+            <div className="flex items-center gap-3">
+              <h2 className="font-headline text-headline-lg text-[#18181B]">PILIH KASUS</h2>
+              <span className="font-label text-[10px] bg-arcade-yellow text-[#18181B] border-2 border-[#18181B] px-3 py-1 rounded-full">
+                3 MISI
+              </span>
             </div>
-          </section>
+            <span className="font-body text-sm font-bold bg-white px-4 py-1.5 border-2 border-[#18181B] rounded-full">
+              Aturan: 1 Juara Pertama Tercepat per Kasus
+            </span>
+          </div>
 
-          {/* 3. MEJA PILIH KASUS (STAGE SELECT) */}
-          <section aria-label="Meja Pilih Kasus">
-            <div className="flex items-center justify-between mb-gutter-md flex-wrap gap-gutter-sm">
-              <h2 data-design-text-token="headline-lg" className="font-headline text-headline-lg text-pixel-ink">STAGE SELECT</h2>
-              <span data-design-text-token="body-md" className="font-body text-body-md font-bold bg-surface px-gutter-md py-gutter-xs border-2 border-pixel-ink rounded-full">Aturan: 1 Juara Pertama Tercepat per Kasus</span>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            {CASES.map((c) => {
+              const win = winners[c.id];
+              const isSolved = Boolean(win);
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
-              {/* KARTU 1: SUDAH TERPECAHKAN / LOCKED */}
-              <article data-component-id="card-action-solved" data-component-type="card" data-component-variant="solved" className="arcade-box bg-victory-mint text-on-victory-mint flex flex-col relative overflow-hidden">
-                <header className="bg-stage-purple text-on-stage-purple px-gutter-md py-gutter-md border-b-4 border-pixel-ink flex items-center justify-between gap-gutter-sm">
-                  <span data-design-text-token="label-sm" className="font-label text-label-sm">STAGE 01 • SANDI KUNO</span>
-                  <span data-design-text-token="label-sm" className="font-label text-label-sm text-on-stage-purple">★☆☆</span>
-                </header>
-                <div className="p-gutter-lg flex-1 flex flex-col gap-gutter-md">
-                  <div className="bg-arcade-yellow text-on-arcade-yellow border-4 border-pixel-ink px-gutter-sm py-gutter-sm -rotate-1 self-stretch text-center shadow-[4px_4px_0px_#090D16] flex flex-col gap-gutter-xs">
-                    <span data-design-text-token="label-sm" className="font-label text-label-sm block">JUARA PERTAMA: RAKA</span>
-                    <span data-design-text-token="label-sm" className="font-label text-label-sm block">(02m 14d)</span>
-                  </div>
-                  <h3 data-design-text-token="title-md" className="font-title text-title-md text-on-victory-mint">Misteri Brankas Toko Roti</h3>
-                  <p data-design-text-token="body-lg" className="font-body text-body-lg text-on-victory-mint">
-                    Pemilik toko lupa kombinasi brankas resep rahasianya dan hanya meninggalkan secarik kertas catatan aneh di meja kasir.
-                  </p>
-                  <button type="button" disabled className="arcade-btn-3d bg-surface-muted text-on-surface-muted px-gutter-sm py-gutter-sm font-body text-body-md flex items-center justify-center gap-gutter-sm cursor-not-allowed mt-auto">
-                    <svg className="w-5 h-5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                      <rect x="1" y="3" width="14" height="10" fill="#E5E1E6" stroke="#313034" strokeWidth="2" />
-                      <path d="M2 4L8 9L14 4" stroke="#313034" strokeWidth="2" />
-                    </svg>
-                    <span data-design-text-token="body-md">AMPLOP BUKTI (catatan_roti.txt)</span>
-                  </button>
-                </div>
-                <footer className="p-gutter-lg pt-0 flex flex-col gap-gutter-sm">
-                  <input type="text" value="KASUS SELESAI" disabled aria-label="Status Kasus 1" className="w-full font-label text-label-lg text-center bg-surface-muted text-on-surface-muted border-4 border-pixel-ink px-gutter-md py-gutter-sm cursor-not-allowed" readOnly />
-                </footer>
-              </article>
+              return (
+                <article
+                  key={c.id}
+                  id={`card-stage-${c.id}`}
+                  className={[
+                    "arcade-box flex flex-col justify-between transition-transform duration-150",
+                    isSolved ? "bg-victory-mint text-[#18181B]" : "bg-white text-[#18181B] hover:-translate-y-1",
+                  ].join(" ")}
+                >
+                  {/* Header Strip */}
+                  <header className={[c.headerBg, c.headerText, "px-5 py-3.5 border-b-3 border-[#18181B] flex items-center justify-between gap-2"].join(" ")}>
+                    <span className="font-label text-[10px]">
+                      {c.stage} • {c.kategori}
+                    </span>
+                    <span className="font-label text-[11px]">{c.stars}</span>
+                  </header>
 
-              {/* KARTU 2: TERBUKA + PETUNJUK/CLUE AKTIF */}
-              <article id="card-stage-2" data-component-id="card-action" data-component-type="card" data-component-variant="action" className={["arcade-box flex flex-col", solved2 ? "bg-victory-mint text-on-victory-mint" : "bg-surface text-on-surface"].join(" ")}>
-                <header className="bg-stage-blue text-on-stage-blue px-gutter-md py-gutter-md border-b-4 border-pixel-ink flex items-center justify-between gap-gutter-sm">
-                  <span data-design-text-token="label-sm" className="font-label text-label-sm">STAGE 02 • JEJAK PESAN</span>
-                  <span data-design-text-token="label-sm" className="font-label text-label-sm text-on-stage-blue">★★☆</span>
-                </header>
-                <div className="p-gutter-lg flex-1 flex flex-col gap-gutter-md">
-                  {solved2 && winner2 && (
-                    <div className="bg-arcade-yellow text-on-arcade-yellow border-4 border-pixel-ink px-gutter-sm py-gutter-sm -rotate-1 self-stretch text-center shadow-[4px_4px_0px_#090D16] flex flex-col gap-gutter-xs">
-                      <span data-design-text-token="label-sm" className="font-label text-label-sm block">JUARA PERTAMA: {winner2.toUpperCase()}</span>
+                  {/* Body Card */}
+                  <div className="p-5 sm:p-6 flex-1 flex flex-col gap-4">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span
+                        className={[
+                          "font-label text-[9px] px-2.5 py-1 border-2 border-[#18181B] rounded-full",
+                          isSolved ? "bg-[#18181B] text-arcade-yellow" : "bg-arcade-emerald text-[#18181B]",
+                        ].join(" ")}
+                      >
+                        {isSolved ? "KASUS SELESAI" : "TERBUKA"}
+                      </span>
+                      <span className="font-mono text-xs font-bold text-[#52525B] bg-[#F4EFE6] px-2.5 py-1 border-2 border-[#18181B] rounded-md">
+                        {c.fileBukti}
+                      </span>
                     </div>
-                  )}
-                  <h3 data-design-text-token="title-md" className="font-title text-title-md">Pesan Rahasia di Kafe</h3>
-                  <p data-design-text-token="body-lg" className="font-body text-body-lg">Seseorang meninggalkan catatan rahasia sebelum pergi terburu-buru. Periksa isi catatan tersebut untuk menemukan kode kuncinya!</p>
-                  <button
-                    type="button"
-                    disabled={solved2}
-                    onClick={() => bukaAmplop("catatan_kafe.zip", "Isi Amplop catatan_kafe.zip:\n\nPesanan meja 4: 2x Kopi Susu Gula Aren.\nCatatan tersembunyi di baris bawah:\nKODE RAHASIA = CTF{KOPI_SUSU_77}")}
-                    className={["arcade-btn-3d px-gutter-sm py-gutter-sm font-body text-body-md flex items-center justify-center gap-gutter-sm", solved2 ? "bg-surface-muted text-on-surface-muted cursor-not-allowed" : "bg-arcade-yellow text-on-arcade-yellow cursor-pointer hover:bg-clue-butter"].join(" ")}
-                  >
-                    <svg className="w-5 h-5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                      <rect x="1" y="3" width="14" height="10" fill={solved2 ? "#E5E1E6" : "#FFFFFF"} stroke={solved2 ? "#313034" : "#090D16"} strokeWidth="2" />
-                      <path d="M2 4L8 9L14 4" stroke={solved2 ? "#313034" : "#090D16"} strokeWidth="2" />
-                    </svg>
-                    <span data-design-text-token="body-md">UNDUH AMPLOP BUKTI (catatan_kafe.zip)</span>
-                  </button>
-                  <div className="bg-clue-butter text-on-clue-butter border-3 border-dashed border-pixel-ink rounded-xl p-gutter-md flex items-start gap-gutter-sm">
-                    <svg className="w-6 h-6 shrink-0 mt-1" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                      <rect x="5" y="1" width="6" height="2" fill="#FACC15" />
-                      <rect x="3" y="3" width="10" height="6" fill="#FACC15" />
-                      <rect x="5" y="9" width="6" height="2" fill="#FACC15" />
-                      <rect x="6" y="11" width="4" height="2" fill="#313034" />
-                      <rect x="7" y="13" width="2" height="2" fill="#090D16" />
-                    </svg>
-                    <p data-design-text-token="body-md" className="font-body text-body-md text-on-clue-butter">PETUNJUK INSPEKTUR: Coba buka file tersembunyi atau baca baris paling bawah!</p>
-                  </div>
-                </div>
-                <footer className="p-gutter-lg pt-0 flex flex-col gap-gutter-sm">
-                  <div id="stage-2-feedback" className={["font-body text-body-md px-gutter-sm py-gutter-xs border-2 border-pixel-ink", feedback2 ? "" : "hidden", feedback2 ? (feedback2.ok ? "bg-arcade-yellow text-on-arcade-yellow" : "bg-arcade-red text-on-arcade-red") : ""].join(" ").trim()}>{feedback2?.text}</div>
-                  <input
-                    id="input-stage-2"
-                    type="text"
-                    value={kode2}
-                    onChange={(e) => setKode2(e.target.value)}
-                    placeholder="Ketik kode rahasia, misal: CTF{...}"
-                    aria-label="Kode rahasia Kasus 2"
-                    disabled={solved2}
-                    className={["w-full font-mono text-mono-md border-4 border-pixel-ink px-gutter-md py-gutter-sm focus:ring-0 focus:border-stage-purple", solved2 ? "bg-surface-muted text-on-surface-muted font-label text-label-lg text-center cursor-not-allowed" : "bg-surface text-on-surface"].join(" ")}
-                  />
-                  <button id="btn-submit-2" type="button" onClick={() => kirimKode(2, "CTF{KOPI_SUSU_77}")} disabled={solved2} className={["arcade-btn-3d w-full bg-stage-purple text-on-stage-purple py-gutter-md font-label text-label-lg cursor-pointer hover:bg-arcade-violet", solved2 ? "opacity-60 cursor-not-allowed" : ""].join(" ")}>
-                    <span data-design-text-token="label-lg">KIRIM KODE RAHASIA</span>
-                  </button>
-                </footer>
-              </article>
 
-              {/* KARTU 3: TERBUKA TANPA PETUNJUK */}
-              <article id="card-stage-3" data-component-id="card-action" data-component-type="card" data-component-variant="action" className={["arcade-box flex flex-col", solved3 ? "bg-victory-mint text-on-victory-mint" : "bg-surface text-on-surface"].join(" ")}>
-                <header className="bg-stage-orange text-on-stage-orange px-gutter-md py-gutter-md border-b-4 border-pixel-ink flex items-center justify-between gap-gutter-sm">
-                  <span data-design-text-token="label-sm" className="font-label text-label-sm">STAGE 03 • FOTO MISTERIUS</span>
-                  <span data-design-text-token="label-sm" className="font-label text-label-sm text-on-stage-orange">★★★</span>
-                </header>
-                <div className="p-gutter-lg flex-1 flex flex-col gap-gutter-md">
-                  {solved3 && winner3 && (
-                    <div className="bg-arcade-yellow text-on-arcade-yellow border-4 border-pixel-ink px-gutter-sm py-gutter-sm -rotate-1 self-stretch text-center shadow-[4px_4px_0px_#090D16] flex flex-col gap-gutter-xs">
-                      <span data-design-text-token="label-sm" className="font-label text-label-sm block">JUARA PERTAMA: {winner3.toUpperCase()}</span>
-                    </div>
-                  )}
-                  <h3 data-design-text-token="title-md" className="font-title text-title-md">Petunjuk di Balik Foto Dermaga</h3>
-                  <p data-design-text-token="body-lg" className="font-body text-body-lg">Sebuah foto dikirim secara anonim ke kantor polisi. Konon lokasi rahasia tersembunyi di dalam informasi detail file foto ini.</p>
-                  <button
-                    type="button"
-                    disabled={solved3}
-                    onClick={() => bukaAmplop("foto_dermaga.jpg", "Informasi Detail Foto (foto_dermaga.jpg):\n\nLokasi: Dermaga Utara No. 8\nKamera: PixelCam 16\nCatatan Pemilik: CTF{DERMAGA_SENJA_08}")}
-                    className={["arcade-btn-3d px-gutter-sm py-gutter-sm font-body text-body-md flex items-center justify-center gap-gutter-sm mt-auto", solved3 ? "bg-surface-muted text-on-surface-muted cursor-not-allowed" : "bg-arcade-yellow text-on-arcade-yellow cursor-pointer hover:bg-clue-butter"].join(" ")}
-                  >
-                    <svg className="w-5 h-5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                      <rect x="1" y="3" width="14" height="10" fill={solved3 ? "#E5E1E6" : "#FFFFFF"} stroke={solved3 ? "#313034" : "#090D16"} strokeWidth="2" />
-                      <path d="M2 4L8 9L14 4" stroke={solved3 ? "#313034" : "#090D16"} strokeWidth="2" />
-                    </svg>
-                    <span data-design-text-token="body-md">UNDUH AMPLOP BUKTI (foto_dermaga.jpg)</span>
-                  </button>
-                </div>
-                <footer className="p-gutter-lg pt-0 flex flex-col gap-gutter-sm">
-                  <div id="stage-3-feedback" className={["font-body text-body-md px-gutter-sm py-gutter-xs border-2 border-pixel-ink", feedback3 ? "" : "hidden", feedback3 ? (feedback3.ok ? "bg-arcade-yellow text-on-arcade-yellow" : "bg-arcade-red text-on-arcade-red") : ""].join(" ").trim()}>{feedback3?.text}</div>
-                  <input
-                    id="input-stage-3"
-                    type="text"
-                    value={kode3}
-                    onChange={(e) => setKode3(e.target.value)}
-                    placeholder="Ketik kode rahasia, misal: CTF{...}"
-                    aria-label="Kode rahasia Kasus 3"
-                    disabled={solved3}
-                    className={["w-full font-mono text-mono-md border-4 border-pixel-ink px-gutter-md py-gutter-sm focus:ring-0 focus:border-stage-purple", solved3 ? "bg-surface-muted text-on-surface-muted font-label text-label-lg text-center cursor-not-allowed" : "bg-surface text-on-surface"].join(" ")}
-                  />
-                  <button id="btn-submit-3" type="button" onClick={() => kirimKode(3, "CTF{DERMAGA_SENJA_08}")} disabled={solved3} className={["arcade-btn-3d w-full bg-stage-purple text-on-stage-purple py-gutter-md font-label text-label-lg cursor-pointer hover:bg-arcade-violet", solved3 ? "opacity-60 cursor-not-allowed" : ""].join(" ")}>
-                    <span data-design-text-token="label-lg">KIRIM KODE RAHASIA</span>
-                  </button>
-                </footer>
-              </article>
-            </div>
-          </section>
-        </main>
+                    <h3 className="font-title text-xl font-extrabold text-[#18181B] leading-snug">
+                      {c.judul}
+                    </h3>
+
+                    <p className="font-body text-sm sm:text-base text-[#3F3F46] leading-relaxed">
+                      {c.cerita}
+                    </p>
+
+                    {isSolved && win ? (
+                      <div className="mt-auto bg-arcade-yellow text-[#18181B] border-3 border-[#18181B] rounded-xl px-4 py-3 text-center shadow-[3px_3px_0px_#18181B]">
+                        <div className="font-label text-[10px]">JUARA PERTAMA: {win.name}</div>
+                        <div className="font-mono text-xs font-bold mt-1">Waktu: {win.waktu}</div>
+                      </div>
+                    ) : (
+                      <div className="mt-auto flex items-center gap-2 flex-wrap pt-2">
+                        {c.clue ? (
+                          <span className="font-body text-xs font-bold bg-clue-butter text-[#18181B] border-2 border-dashed border-[#18181B] px-3 py-1 rounded-lg">
+                            Petunjuk Tersedia
+                          </span>
+                        ) : (
+                          <span className="font-body text-xs font-semibold bg-[#F4F4F5] text-[#52525B] border-2 border-[#18181B] px-3 py-1 rounded-lg">
+                            Tanpa Petunjuk
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Footer Action */}
+                  <footer className="p-5 sm:p-6 pt-0">
+                    {isSolved ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="arcade-btn-3d w-full bg-surface-muted text-on-surface-muted py-3 font-label text-xs cursor-not-allowed"
+                      >
+                        KASUS TERKUNCI
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => bukaKasus(c)}
+                        className="arcade-btn-3d w-full bg-stage-purple text-white py-3.5 font-label text-xs cursor-pointer hover:bg-arcade-violet"
+                      >
+                        BUKA KASUS &amp; INVESTIGASI →
+                      </button>
+                    )}
+                  </footer>
+                </article>
+              );
+            })}
+          </div>
+        </section>
       </div>
 
-      {/* Modal Pratinjau Amplop Bukti */}
-      {amplop && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-pixel-ink/70 p-4" onClick={(e) => { if (e.target === e.currentTarget) setAmplop(null); }}>
-          <div id="modal-amplop" className="arcade-box bg-surface text-on-surface p-0 max-w-lg w-full m-auto">
-            <header className="bg-arcade-yellow text-on-arcade-yellow border-b-4 border-pixel-ink px-gutter-lg py-gutter-md flex items-center justify-between">
-              <h2 id="amplop-judul" data-design-text-token="headline-md" className="font-headline text-headline-md">{amplop.judul}</h2>
-              <button type="button" onClick={() => setAmplop(null)} className="arcade-btn-3d bg-arcade-red text-on-arcade-red px-gutter-sm py-gutter-xs font-label text-label-sm cursor-pointer">X</button>
+      {/* MODAL INVESTIGASI KASUS */}
+      {activeCase && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveCaseId(null);
+          }}
+        >
+          <div className="arcade-modal bg-[#FFFDF7] text-[#18181B] max-w-xl w-full flex flex-col">
+            <header className={[activeCase.headerBg, activeCase.headerText, "border-b-3 border-[#18181B] px-6 py-4 flex items-center justify-between gap-3"].join(" ")}>
+              <div>
+                <div className="font-label text-[10px] opacity-90">
+                  {activeCase.stage} • {activeCase.kategori} • {activeCase.stars}
+                </div>
+                <h2 className="font-title text-lg sm:text-xl font-extrabold mt-1">
+                  {activeCase.judul}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveCaseId(null)}
+                className="arcade-btn-3d bg-arcade-red text-white px-3 py-1.5 font-label text-xs cursor-pointer shrink-0"
+              >
+                X
+              </button>
             </header>
-            <div className="p-gutter-lg">
-              <pre id="amplop-isi" className="font-mono text-mono-md bg-clue-butter text-on-clue-butter border-4 border-pixel-ink p-gutter-md whitespace-pre-wrap">{amplop.isi}</pre>
+
+            <div className="p-6 flex flex-col gap-4 max-h-[80vh] overflow-y-auto">
+              <p className="font-body text-base text-[#27272A] leading-relaxed">
+                {activeCase.cerita}
+              </p>
+
+              {/* Tombol Buka Amplop Bukti */}
+              <button
+                type="button"
+                onClick={() => setAmplopTerbuka((v) => !v)}
+                className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-4 py-3 font-body text-sm font-extrabold flex items-center justify-center gap-2.5 cursor-pointer"
+              >
+                <svg className="w-5 h-5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="1" y="3" width="14" height="10" fill="#FFFFFF" stroke="#090D16" strokeWidth="2" />
+                  <path d="M2 4L8 9L14 4" stroke="#090D16" strokeWidth="2" />
+                </svg>
+                <span>
+                  {amplopTerbuka ? "TUTUP AMPLOP BUKTI" : `BUKA AMPLOP BUKTI (${activeCase.fileBukti})`}
+                </span>
+              </button>
+
+              {amplopTerbuka && (
+                <pre className="font-mono text-xs sm:text-sm bg-clue-butter text-[#18181B] border-3 border-[#18181B] rounded-xl p-4 whitespace-pre-wrap">
+                  {activeCase.isiAmplop}
+                </pre>
+              )}
+
+              {activeCase.clue && (
+                <div className="bg-clue-butter text-[#18181B] border-3 border-dashed border-[#18181B] rounded-xl p-4 flex items-start gap-3">
+                  <svg className="w-6 h-6 shrink-0 mt-0.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="5" y="1" width="6" height="2" fill="#FACC15" />
+                    <rect x="3" y="3" width="10" height="6" fill="#FACC15" />
+                    <rect x="5" y="9" width="6" height="2" fill="#FACC15" />
+                    <rect x="6" y="11" width="4" height="2" fill="#313034" />
+                    <rect x="7" y="13" width="2" height="2" fill="#090D16" />
+                  </svg>
+                  <p className="font-body text-sm font-semibold">{activeCase.clue}</p>
+                </div>
+              )}
+
+              {feedback && (
+                <div
+                  className={[
+                    "font-body text-sm font-bold px-4 py-2.5 border-2 border-[#18181B] rounded-lg",
+                    feedback.ok ? "bg-victory-mint text-[#18181B]" : "bg-arcade-red text-white",
+                  ].join(" ")}
+                >
+                  {feedback.text}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2.5 pt-1">
+                <input
+                  type="text"
+                  value={kodeInput}
+                  onChange={(e) => setKodeInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !activeCaseWinner) kirimKode(activeCase);
+                  }}
+                  disabled={Boolean(activeCaseWinner)}
+                  placeholder="Ketik kode rahasia, misal: CTF{...}"
+                  className="w-full font-mono text-sm bg-white text-[#18181B] border-3 border-[#18181B] px-4 py-3 focus:outline-none focus:border-stage-purple disabled:bg-surface-muted"
+                />
+                <button
+                  type="button"
+                  disabled={Boolean(activeCaseWinner)}
+                  onClick={() => kirimKode(activeCase)}
+                  className="arcade-btn-3d w-full bg-stage-purple text-white py-3.5 font-label text-xs cursor-pointer hover:bg-arcade-violet disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {activeCaseWinner ? "KASUS SELESAI" : "KIRIM KODE RAHASIA"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL GANTI PROFIL DETEKTIF */}
+      {gantiOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setGantiOpen(false);
+          }}
+        >
+          <div className="arcade-modal bg-[#FFFDF7] text-[#18181B] max-w-xl w-full flex flex-col">
+            <header className="bg-[#18181B] text-white border-b-3 border-[#18181B] px-6 py-4 flex items-center justify-between">
+              <h2 className="font-headline text-headline-md text-arcade-yellow">PILIH DETEKTIFMU</h2>
+              <button
+                type="button"
+                onClick={() => setGantiOpen(false)}
+                className="arcade-btn-3d bg-arcade-red text-white px-3 py-1 font-label text-xs cursor-pointer"
+              >
+                X
+              </button>
+            </header>
+            <div className="p-6 flex flex-col gap-5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {AVATARS.map((a) => {
+                  const selected = draftAvatar === a.name;
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => setDraftAvatar(a.name)}
+                      className={[
+                        "arcade-box p-3 flex flex-col items-center gap-2 cursor-pointer relative hover:-translate-y-0.5",
+                        selected ? "bg-clue-butter ring-4 ring-arcade-yellow" : "bg-white",
+                      ].join(" ")}
+                    >
+                      {selected && (
+                        <span className="absolute -top-2 -right-2 bg-arcade-yellow text-[#18181B] border-2 border-[#18181B] rounded-full w-6 h-6 flex items-center justify-center font-label text-[9px]">
+                          ✓
+                        </span>
+                      )}
+                      <svg className="w-14 h-14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        {a.svg}
+                      </svg>
+                      <span className="font-title text-xs font-extrabold">{a.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <label className="flex flex-col gap-2">
+                <span className="font-title text-sm font-extrabold">Ketik Nama Panggilanmu</span>
+                <input
+                  type="text"
+                  value={draftNama}
+                  onChange={(e) => setDraftNama(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") simpanProfil();
+                  }}
+                  placeholder="Contoh: Detektif_Budi"
+                  className="w-full font-mono text-sm bg-white border-3 border-[#18181B] px-4 py-3"
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={simpanProfil}
+                className="arcade-btn-3d w-full bg-arcade-emerald text-[#18181B] py-3.5 font-label text-xs cursor-pointer hover:bg-victory-mint"
+              >
+                SIMPAN &amp; LANJUT INVESTIGASI!
+              </button>
             </div>
           </div>
         </div>
