@@ -41,16 +41,16 @@
   --color-on-surface-muted: #313034;
   --color-outline: #090D16;
 
-  /* ---- borderRadius: lembut & modern (tidak kaku) ---- */
+  /* ---- borderRadius: 0px tajam (pixel-art) ---- */
   --radius-none: 0px;
-  --radius: 12px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-full: 9999px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
-  --radius-3xl: 28px;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-full: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
 
   /* ---- spacing (PERSIS) ---- */
   --spacing-gutter-xs: 4px;
@@ -126,7 +126,9 @@
   --ease-live-blink: steps(2, end);
 }
 
-/* ---- Gaya Bersih Full-Width Neo-Playful (background polos hangat) ---- */
+/* ---- Gaya Pixel Full-Width (sudut tajam 0px, background polos hangat) ---- */
+* { border-radius: 0px !important; }
+
 .bg-deep-indigo {
   background-color: #F4EFE6;
 }
@@ -136,30 +138,30 @@
 }
 
 .arcade-box {
-  border: 2.5px solid #18181B;
-  border-radius: 14px;
-  box-shadow: 4px 4px 0px #18181B;
+  border: 3px solid #18181B;
+  border-radius: 0px;
+  box-shadow: 5px 5px 0px #18181B;
   overflow: hidden;
-  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 120ms steps(3, end), box-shadow 120ms steps(3, end);
 }
 
 .arcade-card-interactive:hover {
-  transform: translate(-1px, -3px);
-  box-shadow: 7px 7px 0px #18181B;
+  transform: translate(-2px, -3px);
+  box-shadow: 7px 8px 0px #18181B;
 }
 
 .arcade-modal {
   border: 3px solid #18181B;
-  border-radius: 18px;
+  border-radius: 0px;
   box-shadow: 8px 8px 0px #18181B;
   overflow: hidden;
 }
 
 .arcade-btn-3d {
-  border: 2.5px solid #18181B;
-  border-bottom-width: 5px;
-  border-radius: 10px;
-  transition: transform 120ms ease-out, border-bottom-width 120ms ease-out, filter 120ms ease-out, box-shadow 120ms ease-out;
+  border: 3px solid #18181B;
+  border-bottom-width: 6px;
+  border-radius: 0px;
+  transition: transform 80ms linear, border-bottom-width 80ms linear, filter 80ms linear;
 }
 .arcade-btn-3d:hover:not(:disabled) {
   transform: translateY(-1px);
@@ -167,11 +169,11 @@
 }
 .arcade-btn-3d:active:not(:disabled) {
   transform: translateY(2px);
-  border-bottom-width: 2.5px;
+  border-bottom-width: 3px;
 }
 
 input, textarea {
-  border-radius: 10px;
+  border-radius: 0px;
 }
 
 @keyframes livePulse {
