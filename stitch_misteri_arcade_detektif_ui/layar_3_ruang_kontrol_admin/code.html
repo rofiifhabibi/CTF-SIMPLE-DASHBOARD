@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MISTERI ARCADE — Ruang Kontrol Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-indigo': '#1E1B4B',
+        'on-deep-indigo': '#FFFFFF',
+        'warm-cream': '#FEF3C7',
+        'on-warm-cream': '#090D16',
+        'pixel-ink': '#090D16',
+        'on-pixel-ink': '#FFFFFF',
+        'arcade-yellow': '#FACC15',
+        'on-arcade-yellow': '#090D16',
+        'stage-purple': '#7C3AED',
+        'on-stage-purple': '#FFFFFF',
+        'stage-blue': '#0284C7',
+        'on-stage-blue': '#090D16',
+        'stage-orange': '#EA580C',
+        'on-stage-orange': '#090D16',
+        'victory-mint': '#A7F3D0',
+        'on-victory-mint': '#090D16',
+        'clue-butter': '#FEF9C3',
+        'on-clue-butter': '#090D16',
+        'arcade-emerald': '#10B981',
+        'on-arcade-emerald': '#090D16',
+        'arcade-blue': '#3B82F6',
+        'on-arcade-blue': '#090D16',
+        'arcade-violet': '#8B5CF6',
+        'on-arcade-violet': '#090D16',
+        'arcade-red': '#EF4444',
+        'on-arcade-red': '#090D16',
+        'surface': '#FFFFFF',
+        'on-surface': '#090D16',
+        'surface-muted': '#E5E1E6',
+        'on-surface-muted': '#313034',
+        'outline': '#090D16',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+        'sm': '0px',
+        'md': '0px',
+        'lg': '0px',
+        'full': '0px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Press Start 2P"', 'sans-serif'],
+        'headline': ['"Press Start 2P"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Press Start 2P"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '48px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['24px', { lineHeight: '34px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '30px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-md': ['14px', { lineHeight: '22px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['12px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'label-sm': ['10px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'button-press': '80ms',
+        'modal-pop': '150ms',
+        'live-blink': '900ms',
+      },
+      transitionDelay: {
+        'button-press': '0ms',
+        'modal-pop': '0ms',
+        'live-blink': '0ms',
+      },
+      transitionTimingFunction: {
+        'button-press': 'linear',
+        'modal-pop': 'cubic-bezier(0.2, 0, 0, 1)',
+        'live-blink': 'steps(2, end)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Plus+Jakarta+Sans:wght@500;700;800&amp;family=JetBrains+Mono:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { border-radius: 0px !important; }
+    .board-grid-bg {
+      background-color: #FEF3C7;
+      background-image: radial-gradient(rgba(9, 13, 22, 0.16) 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .arcade-box {
+      border: 4px solid #090D16;
+      box-shadow: 6px 6px 0px #090D16;
+    }
+    .arcade-btn-3d {
+      border: 4px solid #090D16;
+      border-bottom-width: 6px;
+      transition: transform 80ms linear;
+    }
+    .arcade-btn-3d:active {
+      transform: translateY(2px);
+      border-bottom-width: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-deep-indigo text-on-warm-cream p-gutter-md md:p-gutter-xl font-body relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <div class="max-w-[1280px] mx-auto board-grid-bg arcade-box flex flex-col">
+
+    <!-- 1. HEADER MARKAS ADMIN -->
+    <header class="bg-pixel-ink text-on-pixel-ink border-b-4 border-pixel-ink px-gutter-lg py-gutter-md flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <svg class="w-8 h-8 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="12" height="12" fill="#FACC15"></rect>
+          <rect x="4" y="4" width="8" height="8" fill="#090D16"></rect>
+          <rect x="6" y="6" width="4" height="4" fill="#EF4444"></rect>
+        </svg>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-arcade-yellow">RUANG KONTROL GAME (ADMIN)</h1>
+      </div>
+      <span id="badge-kasus-aktif" data-design-text-token="label-sm" class="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald px-gutter-md py-gutter-sm border-2 border-surface">3 KASUS AKTIF</span>
+    </header>
+
+    <main class="p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-xl">
+
+      <!-- 2. PANEL SIRINE & KONTROL UTAMA -->
+      <section aria-label="Panel Sirine dan Kontrol Utama" class="arcade-box bg-surface text-on-surface p-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md border-b-4 border-pixel-ink pb-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-pixel-ink">Panel Sirine &amp; Kontrol Utama</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted font-bold">
+              Suara sirine keras hanya berbunyi di layar Admin ini setiap kali ada pemenang baru.
+            </p>
+          </div>
+
+          <!-- Sakelar Besar Neo-Brutalist -->
+          <button id="btn-toggle-sirine" type="button" onclick="toggleSirine()" class="arcade-btn-3d bg-arcade-emerald text-on-arcade-emerald px-gutter-lg py-gutter-md font-label text-label-sm flex items-center gap-gutter-sm cursor-pointer shrink-0">
+            <span class="w-4 h-4 bg-pixel-ink inline-block"></span>
+            <span id="label-sirine" data-design-text-token="label-sm">SIRINE KEMENANGAN: ON</span>
+          </button>
+        </div>
+
+        <!-- 4 Tombol Fisik Arcade Berwarna Tegas -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <button type="button" onclick="bunyikanSirine()" class="arcade-btn-3d bg-arcade-yellow text-on-arcade-yellow px-gutter-md py-gutter-md font-label text-label-sm cursor-pointer">
+            <span data-design-text-token="label-sm">TES SUARA SIRINE</span>
+          </button>
+          <button type="button" onclick="simulasiPemenang()" class="arcade-btn-3d bg-arcade-blue text-on-arcade-blue px-gutter-md py-gutter-md font-label text-label-sm cursor-pointer">
+            <span data-design-text-token="label-sm">SIMULASI PEMENANG</span>
+          </button>
+          <button type="button" onclick="alert(&#39;Form tambah kasus baru siap digunakan!&#39;)" class="arcade-btn-3d bg-arcade-violet text-on-arcade-violet px-gutter-md py-gutter-md font-label text-label-sm cursor-pointer">
+            <span data-design-text-token="label-sm">+ BUAT KASUS BARU</span>
+          </button>
+          <button type="button" onclick="alert(&#39;Semua kasus dikembalikan ke kondisi awal!&#39;)" class="arcade-btn-3d bg-arcade-red text-on-arcade-red px-gutter-md py-gutter-md font-label text-label-sm cursor-pointer">
+            <span data-design-text-token="label-sm">ULANGI GAME (RESET)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. BANNER NOTIFIKASI KEMENANGAN LAYAR PENUH (Preview Khusus Layar Admin) -->
+      <section id="banner-pemenang" aria-label="Preview Banner Notifikasi Kemenangan" class="arcade-box bg-deep-indigo p-gutter-xl flex items-center justify-center">
+        <div role="alertdialog" aria-labelledby="banner-title" class="arcade-box bg-arcade-yellow text-on-arcade-yellow max-w-xl w-full p-gutter-xl flex flex-col items-center text-center gap-gutter-lg">
+          <div class="bg-pixel-ink text-arcade-yellow px-gutter-md py-gutter-sm border-2 border-surface">
+            <span id="banner-title" data-design-text-token="headline-md" class="font-headline text-headline-md">STAGE CLEAR! JUARA BARU!</span>
+          </div>
+
+          <!-- Mahkota Emas SVG Piksel Besar -->
+          <svg class="w-28 h-28" viewBox="0 0 16 16" fill="none" aria-label="Mahkota Emas Juara">
+            <rect x="1" y="4" width="2" height="8" fill="#FFFFFF" stroke="#090D16" stroke-width="1"></rect>
+            <rect x="7" y="2" width="2" height="10" fill="#FFFFFF" stroke="#090D16" stroke-width="1"></rect>
+            <rect x="13" y="4" width="2" height="8" fill="#FFFFFF" stroke="#090D16" stroke-width="1"></rect>
+            <rect x="2" y="7" width="12" height="5" fill="#FACC15" stroke="#090D16" stroke-width="1"></rect>
+            <rect x="1" y="12" width="14" height="3" fill="#090D16"></rect>
+            <rect x="4" y="9" width="2" height="2" fill="#EF4444"></rect>
+            <rect x="7" y="9" width="2" height="2" fill="#3B82F6"></rect>
+            <rect x="10" y="9" width="2" height="2" fill="#10B981"></rect>
+          </svg>
+
+          <div class="bg-surface text-on-surface border-4 border-pixel-ink p-gutter-lg w-full flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-stage-purple">DETEKTIF_DINA</span>
+            <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-pixel-ink">Pesan Rahasia di Kafe</h3>
+            <p data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface-muted">Waktu Penyelesaian: 03m 42d</p>
+          </div>
+
+          <button type="button" onclick="tutupNotifikasi()" class="arcade-btn-3d bg-pixel-ink text-arcade-yellow px-gutter-xl py-gutter-md font-label text-label-lg cursor-pointer">
+            <span data-design-text-token="label-lg">TUTUP NOTIFIKASI</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. DAFTAR PENGATURAN MISI & KASUS -->
+      <section aria-label="Daftar Pengaturan Misi dan Kasus" class="flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-pixel-ink">ATUR MISI &amp; KASUS</h2>
+
+        <!-- Baris 1: Stage 01 -->
+        <article class="arcade-box bg-victory-mint text-on-victory-mint p-gutter-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-pixel-ink text-arcade-yellow px-gutter-sm py-gutter-xs">SELESAI</span>
+            <div>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-pixel-ink">Stage 01 — Misteri Brankas Toko Roti</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-victory-mint">Juara Pertama: RAKA (02m 14d) • File: catatan_roti.txt</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" class="arcade-btn-3d bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer">Edit Cerita &amp; Kode</button>
+            <button type="button" class="arcade-btn-3d bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer">Ganti File Bukti</button>
+            <button type="button" onclick="toggleClue(this)" class="arcade-btn-3d bg-surface-muted text-on-surface-muted px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer">Tampilkan Petunjuk (Clue): OFF</button>
+          </div>
+        </article>
+
+        <!-- Baris 2: Stage 02 -->
+        <article class="arcade-box bg-surface text-on-surface p-gutter-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald border-2 border-pixel-ink px-gutter-sm py-gutter-xs">AKTIF</span>
+            <div>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-pixel-ink">Stage 02 — Pesan Rahasia di Kafe</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Belum ada juara • File: catatan_kafe.zip</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" class="arcade-btn-3d bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer">Edit Cerita &amp; Kode</button>
+            <button type="button" class="arcade-btn-3d bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer">Ganti File Bukti</button>
+            <button type="button" onclick="toggleClue(this)" class="arcade-btn-3d bg-arcade-yellow text-on-arcade-yellow px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer">Tampilkan Petunjuk (Clue): ON</button>
+          </div>
+        </article>
+
+        <!-- Baris 3: Stage 03 -->
+        <article class="arcade-box bg-surface text-on-surface p-gutter-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald border-2 border-pixel-ink px-gutter-sm py-gutter-xs">AKTIF</span>
+            <div>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-pixel-ink">Stage 03 — Petunjuk di Balik Foto Dermaga</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Belum ada juara • File: foto_dermaga.jpg</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" class="arcade-btn-3d bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer">Edit Cerita &amp; Kode</button>
+            <button type="button" class="arcade-btn-3d bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer">Ganti File Bukti</button>
+            <button type="button" onclick="toggleClue(this)" class="arcade-btn-3d bg-surface-muted text-on-surface-muted px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer">Tampilkan Petunjuk (Clue): OFF</button>
+          </div>
+        </article>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    let sirineAktif = true;
+
+    function toggleSirine() {
+      sirineAktif = !sirineAktif;
+      const btn = document.getElementById('btn-toggle-sirine');
+      const lbl = document.getElementById('label-sirine');
+      if (sirineAktif) {
+        btn.classList.remove('bg-surface-muted', 'text-on-surface-muted');
+        btn.classList.add('bg-arcade-emerald', 'text-on-arcade-emerald');
+        lbl.textContent = 'SIRINE KEMENANGAN: ON';
+      } else {
+        btn.classList.remove('bg-arcade-emerald', 'text-on-arcade-emerald');
+        btn.classList.add('bg-surface-muted', 'text-on-surface-muted');
+        lbl.textContent = 'SIRINE KEMENANGAN: OFF';
+      }
+    }
+
+    function bunyikanSirine() {
+      if (!sirineAktif) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(520, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15);
+        osc.frequency.setValueAtTime(520, ctx.currentTime + 0.30);
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch (e) {}
+    }
+
+    function simulasiPemenang() {
+      bunyikanSirine();
+      document.getElementById('banner-pemenang').classList.remove('hidden');
+    }
+
+    function tutupNotifikasi() {
+      document.getElementById('banner-pemenang').classList.add('hidden');
+    }
+
+    function toggleClue(btn) {
+      const isOn = btn.textContent.includes(': ON');
+      if (isOn) {
+        btn.textContent = 'Tampilkan Petunjuk (Clue): OFF';
+        btn.classList.remove('bg-arcade-yellow', 'text-on-arcade-yellow');
+        btn.classList.add('bg-surface-muted', 'text-on-surface-muted');
+      } else {
+        btn.textContent = 'Tampilkan Petunjuk (Clue): ON';
+        btn.classList.remove('bg-surface-muted', 'text-on-surface-muted');
+        btn.classList.add('bg-arcade-yellow', 'text-on-arcade-yellow');
+      }
+    }
+  </script>
+
+
+</body></html>

@@ -129,3 +129,46 @@ export function playNotice() {
   tone(c, master, { freq: 880, start: 0, dur: 0.12, type: "sine", gain: 0.5 });
   tone(c, master, { freq: 1174.66, start: 0.1, dur: 0.18, type: "sine", gain: 0.5 });
 }
+
+function withMaster(volScale: number, fn: (c: AudioContext, master: GainNode) => void) {
+  if (!isBrowser() || getMuted()) return;
+  const c = ensureCtx();
+  if (!c) return;
+  if (c.state === "suspended") void c.resume();
+  const master = c.createGain();
+  master.gain.value = Math.min(1, getVolume() * volScale);
+  master.connect(c.destination);
+  fn(c, master);
+}
+
+/** Suara klik tombol arcade singkat. */
+export function playClick() {
+  withMaster(0.4, (c, master) => {
+    tone(c, master, { freq: 720, start: 0, dur: 0.05, type: "square", gain: 0.45 });
+  });
+}
+
+/** Suara blip dialog ala game detektif retro saat Inspektur Piksel bercerita. */
+export function playTalkBlip() {
+  withMaster(0.45, (c, master) => {
+    tone(c, master, { freq: 440, start: 0, dur: 0.045, type: "square", gain: 0.4 });
+    tone(c, master, { freq: 587.33, start: 0.04, dur: 0.055, type: "triangle", gain: 0.45 });
+  });
+}
+
+/** Suara membuka amplop bukti kasus. */
+export function playEnvelope() {
+  withMaster(0.5, (c, master) => {
+    tone(c, master, { freq: 392, start: 0, dur: 0.08, type: "triangle", gain: 0.5 });
+    tone(c, master, { freq: 523.25, start: 0.06, dur: 0.09, type: "triangle", gain: 0.55 });
+    tone(c, master, { freq: 659.25, start: 0.12, dur: 0.14, type: "sine", gain: 0.6 });
+  });
+}
+
+/** Suara buzzer saat kode rahasia salah. */
+export function playWrong() {
+  withMaster(0.55, (c, master) => {
+    tone(c, master, { freq: 220, start: 0, dur: 0.14, type: "sawtooth", gain: 0.55 });
+    tone(c, master, { freq: 165, start: 0.12, dur: 0.22, type: "sawtooth", gain: 0.6 });
+  });
+}

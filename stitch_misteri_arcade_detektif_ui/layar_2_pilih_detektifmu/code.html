@@ -1,0 +1,271 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MISTERI ARCADE — Pilih Detektifmu</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-indigo': '#1E1B4B',
+        'on-deep-indigo': '#FFFFFF',
+        'warm-cream': '#FEF3C7',
+        'on-warm-cream': '#090D16',
+        'pixel-ink': '#090D16',
+        'on-pixel-ink': '#FFFFFF',
+        'arcade-yellow': '#FACC15',
+        'on-arcade-yellow': '#090D16',
+        'stage-purple': '#7C3AED',
+        'on-stage-purple': '#FFFFFF',
+        'stage-blue': '#0284C7',
+        'on-stage-blue': '#090D16',
+        'stage-orange': '#EA580C',
+        'on-stage-orange': '#090D16',
+        'victory-mint': '#A7F3D0',
+        'on-victory-mint': '#090D16',
+        'clue-butter': '#FEF9C3',
+        'on-clue-butter': '#090D16',
+        'arcade-emerald': '#10B981',
+        'on-arcade-emerald': '#090D16',
+        'arcade-blue': '#3B82F6',
+        'on-arcade-blue': '#090D16',
+        'arcade-violet': '#8B5CF6',
+        'on-arcade-violet': '#090D16',
+        'arcade-red': '#EF4444',
+        'on-arcade-red': '#090D16',
+        'surface': '#FFFFFF',
+        'on-surface': '#090D16',
+        'surface-muted': '#E5E1E6',
+        'on-surface-muted': '#313034',
+        'outline': '#090D16',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+        'sm': '0px',
+        'md': '0px',
+        'lg': '0px',
+        'full': '0px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Press Start 2P"', 'sans-serif'],
+        'headline': ['"Press Start 2P"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Press Start 2P"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '48px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['24px', { lineHeight: '34px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '30px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-md': ['14px', { lineHeight: '22px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['12px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'label-sm': ['10px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'button-press': '80ms',
+        'modal-pop': '150ms',
+        'live-blink': '900ms',
+      },
+      transitionDelay: {
+        'button-press': '0ms',
+        'modal-pop': '0ms',
+        'live-blink': '0ms',
+      },
+      transitionTimingFunction: {
+        'button-press': 'linear',
+        'modal-pop': 'cubic-bezier(0.2, 0, 0, 1)',
+        'live-blink': 'steps(2, end)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Plus+Jakarta+Sans:wght@500;700;800&amp;family=JetBrains+Mono:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { border-radius: 0px !important; }
+    .board-grid-bg {
+      background-color: #FEF3C7;
+      background-image: radial-gradient(rgba(9, 13, 22, 0.16) 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .arcade-box {
+      border: 4px solid #090D16;
+      box-shadow: 6px 6px 0px #090D16;
+    }
+    .arcade-modal {
+      border: 4px solid #090D16;
+      box-shadow: 10px 10px 0px #090D16;
+    }
+    .arcade-btn-3d {
+      border: 4px solid #090D16;
+      border-bottom-width: 6px;
+      transition: transform 80ms linear;
+    }
+    .arcade-btn-3d:active {
+      transform: translateY(2px);
+      border-bottom-width: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-deep-indigo text-on-warm-cream p-gutter-md md:p-gutter-xl font-body relative overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Latar Belakang Arena Detektif yang Ter-blur -->
+  <div aria-hidden="true" class="max-w-[1280px] mx-auto board-grid-bg arcade-box opacity-45 blur-sm pointer-events-none select-none">
+    <div class="bg-pixel-ink px-gutter-lg py-gutter-md flex items-center justify-between">
+      <div class="h-6 w-44 bg-arcade-yellow"></div>
+      <div class="h-6 w-64 bg-stage-purple"></div>
+    </div>
+    <div class="p-gutter-xl grid grid-cols-3 gap-gutter-lg">
+      <div class="h-64 bg-victory-mint border-4 border-pixel-ink"></div>
+      <div class="h-64 bg-surface border-4 border-pixel-ink"></div>
+      <div class="h-64 bg-surface border-4 border-pixel-ink"></div>
+    </div>
+  </div>
+
+  <!-- Overlay Gelap + Modal Pilih Karakter di Tengah Layar -->
+  <div class="fixed inset-0 bg-deep-indigo/70 backdrop-blur-sm flex items-center justify-center p-gutter-md z-50">
+    <main data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" class="arcade-modal bg-warm-cream text-on-warm-cream max-w-2xl w-full flex flex-col">
+
+      <!-- Header Modal -->
+      <header class="bg-pixel-ink text-on-pixel-ink border-b-4 border-pixel-ink px-gutter-lg py-gutter-md flex items-center justify-between">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-arcade-yellow">PILIH DETEKTIFMU</h1>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm bg-stage-purple text-on-stage-purple px-gutter-sm py-gutter-xs border-2 border-surface">1UP</span>
+      </header>
+
+      <!-- Isi Modal -->
+      <div class="p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-warm-cream">
+          Pilih karakter detektif favoritmu dan masukkan nama panggilan sebelum mulai memecahkan 3 misteri!
+        </p>
+
+        <!-- 4 Kartu Avatar Detektif SVG Piksel -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md" role="radiogroup" aria-label="Pilih Avatar Detektif">
+
+          <!-- Avatar 1 (Terpilih Default dengan bingkai kuning menyala & tanda centang) -->
+          <button type="button" data-avatar="Detektif Topi Cokelat" onclick="pilihAvatar(this)" class="avatar-card arcade-box bg-clue-butter border-arcade-yellow p-gutter-md flex flex-col items-center gap-gutter-sm cursor-pointer relative ring-4 ring-arcade-yellow">
+            <span class="check-badge absolute -top-3 -right-3 bg-arcade-yellow text-on-arcade-yellow border-4 border-pixel-ink w-8 h-8 flex items-center justify-center font-label text-label-sm">✓</span>
+            <svg class="w-20 h-20" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="4" y="1" width="8" height="2" fill="#92400E"></rect>
+              <rect x="2" y="3" width="12" height="2" fill="#78350F"></rect>
+              <rect x="4" y="5" width="8" height="6" fill="#FDE68A"></rect>
+              <rect x="5" y="7" width="2" height="2" fill="#090D16"></rect>
+              <rect x="9" y="7" width="2" height="2" fill="#090D16"></rect>
+              <rect x="6" y="10" width="4" height="1" fill="#9A3412"></rect>
+              <rect x="3" y="11" width="10" height="5" fill="#B45309"></rect>
+              <rect x="7" y="11" width="2" height="4" fill="#FFFFFF"></rect>
+            </svg>
+            <span data-design-text-token="body-md" class="font-title text-body-md font-extrabold text-pixel-ink">Topi Cokelat</span>
+          </button>
+
+          <!-- Avatar 2: Kacamata Biru -->
+          <button type="button" data-avatar="Detektif Kacamata" onclick="pilihAvatar(this)" class="avatar-card arcade-box bg-surface p-gutter-md flex flex-col items-center gap-gutter-sm cursor-pointer relative hover:bg-clue-butter">
+            <span class="check-badge hidden absolute -top-3 -right-3 bg-arcade-yellow text-on-arcade-yellow border-4 border-pixel-ink w-8 h-8 flex items-center justify-center font-label text-label-sm">✓</span>
+            <svg class="w-20 h-20" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="4" y="2" width="8" height="3" fill="#0284C7"></rect>
+              <rect x="3" y="4" width="10" height="1" fill="#090D16"></rect>
+              <rect x="4" y="5" width="8" height="6" fill="#FED7AA"></rect>
+              <rect x="4" y="7" width="3" height="2" fill="#FFFFFF" stroke="#090D16" stroke-width="1"></rect>
+              <rect x="9" y="7" width="3" height="2" fill="#FFFFFF" stroke="#090D16" stroke-width="1"></rect>
+              <rect x="7" y="7" width="2" height="1" fill="#090D16"></rect>
+              <rect x="6" y="10" width="4" height="1" fill="#090D16"></rect>
+              <rect x="3" y="11" width="10" height="5" fill="#1E1B4B"></rect>
+              <rect x="6" y="11" width="4" height="3" fill="#FACC15"></rect>
+            </svg>
+            <span data-design-text-token="body-md" class="font-title text-body-md font-extrabold text-pixel-ink">Kacamata Biru</span>
+          </button>
+
+          <!-- Avatar 3: Topi Merah -->
+          <button type="button" data-avatar="Detektif Topi Merah" onclick="pilihAvatar(this)" class="avatar-card arcade-box bg-surface p-gutter-md flex flex-col items-center gap-gutter-sm cursor-pointer relative hover:bg-clue-butter">
+            <span class="check-badge hidden absolute -top-3 -right-3 bg-arcade-yellow text-on-arcade-yellow border-4 border-pixel-ink w-8 h-8 flex items-center justify-center font-label text-label-sm">✓</span>
+            <svg class="w-20 h-20" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="4" y="2" width="8" height="2" fill="#EF4444"></rect>
+              <rect x="3" y="4" width="12" height="1" fill="#090D16"></rect>
+              <rect x="4" y="5" width="8" height="6" fill="#FDE68A"></rect>
+              <rect x="5" y="7" width="2" height="2" fill="#090D16"></rect>
+              <rect x="9" y="7" width="2" height="2" fill="#090D16"></rect>
+              <rect x="6" y="10" width="4" height="1" fill="#EA580C"></rect>
+              <rect x="3" y="11" width="10" height="5" fill="#10B981"></rect>
+              <rect x="6" y="11" width="4" height="5" fill="#FFFFFF"></rect>
+            </svg>
+            <span data-design-text-token="body-md" class="font-title text-body-md font-extrabold text-pixel-ink">Topi Merah</span>
+          </button>
+
+          <!-- Avatar 4: Rambut Ungu -->
+          <button type="button" data-avatar="Detektif Rambut Ungu" onclick="pilihAvatar(this)" class="avatar-card arcade-box bg-surface p-gutter-md flex flex-col items-center gap-gutter-sm cursor-pointer relative hover:bg-clue-butter">
+            <span class="check-badge hidden absolute -top-3 -right-3 bg-arcade-yellow text-on-arcade-yellow border-4 border-pixel-ink w-8 h-8 flex items-center justify-center font-label text-label-sm">✓</span>
+            <svg class="w-20 h-20" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="3" y="2" width="10" height="3" fill="#7C3AED"></rect>
+              <rect x="3" y="5" width="2" height="4" fill="#7C3AED"></rect>
+              <rect x="11" y="5" width="2" height="4" fill="#7C3AED"></rect>
+              <rect x="5" y="5" width="6" height="6" fill="#FED7AA"></rect>
+              <rect x="5" y="7" width="2" height="2" fill="#090D16"></rect>
+              <rect x="9" y="7" width="2" height="2" fill="#090D16"></rect>
+              <rect x="6" y="10" width="4" height="1" fill="#9A3412"></rect>
+              <rect x="3" y="11" width="10" height="5" fill="#EA580C"></rect>
+              <rect x="6" y="11" width="4" height="4" fill="#FACC15"></rect>
+            </svg>
+            <span data-design-text-token="body-md" class="font-title text-body-md font-extrabold text-pixel-ink">Rambut Ungu</span>
+          </button>
+
+        </div>
+
+        <!-- Input Nama Panggilan -->
+        <label class="flex flex-col gap-gutter-sm">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-pixel-ink">Ketik Nama Panggilanmu</span>
+          <input id="input-nama-detektif" type="text" placeholder="Contoh: Detektif_Budi" class="w-full font-mono text-mono-md bg-surface text-on-surface border-4 border-pixel-ink px-gutter-md py-gutter-md focus:ring-0 focus:border-stage-purple">
+        </label>
+
+        <div id="modal-status" class="hidden bg-victory-mint text-on-victory-mint border-4 border-pixel-ink px-gutter-md py-gutter-sm font-body text-body-md font-bold"></div>
+
+        <!-- Tombol Hijau Besar Bergaya Arcade -->
+        <button type="button" onclick="mulaiInvestigasi()" class="arcade-btn-3d w-full bg-arcade-emerald text-on-arcade-emerald py-gutter-md font-label text-label-lg cursor-pointer hover:bg-victory-mint">
+          <span data-design-text-token="label-lg">MULAI INVESTIGASI!</span>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let avatarTerpilih = 'Detektif Topi Cokelat';
+    function pilihAvatar(btn) {
+      document.querySelectorAll('.avatar-card').forEach(el => {
+        el.classList.remove('bg-clue-butter', 'border-arcade-yellow', 'ring-4', 'ring-arcade-yellow');
+        el.classList.add('bg-surface');
+        el.querySelector('.check-badge').classList.add('hidden');
+      });
+      btn.classList.remove('bg-surface');
+      btn.classList.add('bg-clue-butter', 'border-arcade-yellow', 'ring-4', 'ring-arcade-yellow');
+      btn.querySelector('.check-badge').classList.remove('hidden');
+      avatarTerpilih = btn.dataset.avatar;
+    }
+
+    function mulaiInvestigasi() {
+      const nama = document.getElementById('input-nama-detektif').value.trim() || 'Detektif_Budi';
+      const status = document.getElementById('modal-status');
+      status.textContent = 'Siap beraksi! ' + nama + ' (' + avatarTerpilih + ') masuk ke Arena Detektif.';
+      status.classList.remove('hidden');
+    }
+  </script>
+
+
+</body></html>

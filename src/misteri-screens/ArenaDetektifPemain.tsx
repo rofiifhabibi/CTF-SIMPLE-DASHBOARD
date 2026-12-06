@@ -1,8 +1,18 @@
 import { useEffect, useState } from "react";
 import { AVATARS, loadSavedPlayer, savePlayer } from "./avatars";
+import {
+  getMuted,
+  playClick,
+  playEnvelope,
+  playSolve,
+  playTalkBlip,
+  playWrong,
+  setMuted,
+  unlockAudio,
+} from "@/lib/audio";
 
 interface CaseItem {
-  id: 1 | 2 | 3;
+  id: number;
   stage: string;
   kategori: string;
   stars: string;
@@ -11,8 +21,11 @@ interface CaseItem {
   accentBg: string;
   judul: string;
   cerita: string;
+  briefingPiksel: string[];
   fileBukti: string;
   isiAmplop: string;
+  downloadUrl?: string;
+  previewImageUrl?: string;
   clue?: string;
   jawabanBenar: string;
 }
@@ -21,6 +34,30 @@ const CASES: CaseItem[] = [
   {
     id: 1,
     stage: "KASUS 01",
+    kategori: "OSINT FOTO",
+    stars: "★★☆",
+    headerBg: "bg-[#059669]",
+    headerText: "text-white",
+    accentBg: "bg-[#D1FAE5]",
+    judul: "Jejak Sang Buronan",
+    cerita:
+      "Pelaku mengunggah satu foto jalanan sebelum menghilang. Amati petunjuk di dalam gambar dan selidiki berkas fotonya lebih dalam. Format flag: CTF{namajalan_koderahasia} (nama jalan 1 kata huruf kecil).",
+    briefingPiksel: [
+      "\"Perhatian, Detektif! Buronan yang kita incar sempat mengunggah satu foto jalanan sebelum menghilang tanpa jejak.\"",
+      "\"Coba perhatikan baik baik setiap sudut di dalam foto itu. Jalanan kota selalu meninggalkan jejak bagi mata yang jeli.\"",
+      "\"Dan ingat satu hal: sebuah foto tidak cuma bisa dilihat sebagai foto. Kadang ada rahasia yang bersembunyi di balik wujudnya. Gabungkan temuanmu menjadi CTF{namajalan_koderahasia}!\""
+    ],
+    fileBukti: "jejak_buronan.jpg",
+    downloadUrl: "/bukti/jejak-buronan.jpg",
+    previewImageUrl: "/bukti/jejak-buronan.jpg",
+    isiAmplop:
+      "Barang Bukti: jejak_buronan.jpg (2.5 MB)\n\nCatatan Laboratorium:\n\"Sebuah foto tidak cuma bisa dilihat sebagai foto.\"\nPeriksa kembali informasi yang menempel pada berkasnya, atau lihat isinya dengan cara yang tidak biasa.\n\nFormat Flag: CTF{namajalan_koderahasia} (nama jalan 1 kata huruf kecil)",
+    clue: "PETUNJUK INSPEKTUR: Papan nama dan kendaraan di jalanan bisa membawamu ke peta kota. Lalu ingat, foto bukan cuma sekadar gambar yang dipandang mata.",
+    jawabanBenar: "CTF{braga_jam_1603}",
+  },
+  {
+    id: 2,
+    stage: "KASUS 02",
     kategori: "SANDI KUNO",
     stars: "★☆☆",
     headerBg: "bg-[#7C3AED]",
@@ -29,14 +66,19 @@ const CASES: CaseItem[] = [
     judul: "Misteri Brankas Toko Roti",
     cerita:
       "Pemilik toko lupa kombinasi brankas resep rahasianya dan hanya meninggalkan secarik kertas catatan aneh di meja kasir.",
+    briefingPiksel: [
+      "\"Dengarkan baik baik, Detektif. Pagi ini Pak Anton, pemilik Toko Roti Manis, panik menelepon biro kita.\"",
+      "\"Brankas resep warisan keluarganya terkunci rapat, dan ia hanya menemukan secarik kertas catatan di meja kasir.\"",
+      "\"Buka amplop bukti di bawah ini, periksa isi catatannya, dan temukan kode pembuka brankasnya!\""
+    ],
     fileBukti: "catatan_roti.txt",
     isiAmplop:
       "Isi Amplop catatan_roti.txt:\n\nResep rahasia tersimpan di balik sandi sederhana.\nKODE RAHASIA = CTF{ROTI_MANIS_01}",
     jawabanBenar: "CTF{ROTI_MANIS_01}",
   },
   {
-    id: 2,
-    stage: "KASUS 02",
+    id: 3,
+    stage: "KASUS 03",
     kategori: "JEJAK PESAN",
     stars: "★★☆",
     headerBg: "bg-[#0284C7]",
@@ -44,16 +86,21 @@ const CASES: CaseItem[] = [
     accentBg: "bg-[#E0F2FE]",
     judul: "Pesan Rahasia di Kafe",
     cerita:
-      "Seseorang meninggalkan catatan rahasia sebelum pergi terburu-buru. Periksa isi catatan tersebut untuk menemukan kode kuncinya!",
+      "Seseorang meninggalkan catatan rahasia sebelum pergi terburu buru. Periksa isi catatan tersebut untuk menemukan kode kuncinya!",
+    briefingPiksel: [
+      "\"Kasus ketiga datang dari Kafe Sudut Kota. Seorang informan meninggalkan meja dengan tergesa gesa.\"",
+      "\"Barista menemukan arsip catatan pesanan yang tampak biasa saja, tapi instingku bilang ada pesan tersembunyi di baris bawah.\"",
+      "\"Periksa amplop bukti dengan teliti, Detektif. Jangan lewatkan satu baris pun!\""
+    ],
     fileBukti: "catatan_kafe.zip",
     isiAmplop:
       "Isi Amplop catatan_kafe.zip:\n\nPesanan meja 4: 2x Kopi Susu Gula Aren.\nCatatan tersembunyi di baris bawah:\nKODE RAHASIA = CTF{KOPI_SUSU_77}",
-    clue: "PETUNJUK INSPEKTUR: Coba buka file tersembunyi atau baca baris paling bawah!",
+    clue: "PETUNJUK INSPEKTUR: Jangan berhenti membaca di bagian atas saja. Terkadang hal terpenting justru tertinggal di bagian paling akhir.",
     jawabanBenar: "CTF{KOPI_SUSU_77}",
   },
   {
-    id: 3,
-    stage: "KASUS 03",
+    id: 4,
+    stage: "KASUS 04",
     kategori: "FOTO MISTERIUS",
     stars: "★★★",
     headerBg: "bg-[#EA580C]",
@@ -62,6 +109,11 @@ const CASES: CaseItem[] = [
     judul: "Petunjuk di Balik Foto Dermaga",
     cerita:
       "Sebuah foto dikirim secara anonim ke kantor polisi. Konon lokasi rahasia tersembunyi di dalam informasi detail file foto ini.",
+    briefingPiksel: [
+      "\"Ini kasus yang cukup licin. Seseorang mengirim foto dermaga secara anonim ke meja redaksi.\"",
+      "\"Sekilas hanya foto pemandangan biasa, tapi setiap foto digital menyimpan informasi detail di balik layarnya.\"",
+      "\"Cek isi amplop bukti untuk membaca detail foto tersebut dan ungkap kode rahasianya!\""
+    ],
     fileBukti: "foto_dermaga.jpg",
     isiAmplop:
       "Informasi Detail Foto (foto_dermaga.jpg):\n\nLokasi: Dermaga Utara No. 8\nKamera: PixelCam 16\nCatatan Pemilik: CTF{DERMAGA_SENJA_08}",
@@ -99,7 +151,11 @@ export function ArenaDetektifPemain() {
   const [winners, setWinners] = useState<Record<number, { name: string; waktu: string }>>({});
 
   // Modal investigasi kasus yang sedang dibuka
-  const [activeCaseId, setActiveCaseId] = useState<1 | 2 | 3 | null>(null);
+  const [activeCaseId, setActiveCaseId] = useState<number | null>(null);
+  const [storyStep, setStoryStep] = useState(0);
+  const [storyDone, setStoryDone] = useState(false);
+  const [typedChars, setTypedChars] = useState(0);
+  const [mouthOpen, setMouthOpen] = useState(false);
   const [amplopTerbuka, setAmplopTerbuka] = useState(false);
   const [kodeInput, setKodeInput] = useState("");
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -108,8 +164,10 @@ export function ArenaDetektifPemain() {
   const [gantiOpen, setGantiOpen] = useState(false);
   const [draftNama, setDraftNama] = useState("");
   const [draftAvatar, setDraftAvatar] = useState(AVATARS[3].name);
+  const [soundMuted, setSoundMuted] = useState(false);
 
   useEffect(() => {
+    setSoundMuted(getMuted());
     const saved = loadSavedPlayer();
     if (saved) {
       setNamaPemain(saved.name);
@@ -118,15 +176,31 @@ export function ArenaDetektifPemain() {
     }
   }, []);
 
+  function toggleSound() {
+    const next = !soundMuted;
+    setMuted(next);
+    setSoundMuted(next);
+    if (!next) {
+      void unlockAudio();
+      playClick();
+    }
+  }
+
   function bukaKasus(c: CaseItem) {
+    void unlockAudio();
+    playTalkBlip();
     setActiveCaseId(c.id);
+    setStoryStep(0);
+    setStoryDone(false);
     setAmplopTerbuka(false);
     setKodeInput("");
     setFeedback(null);
   }
 
   function kirimKode(c: CaseItem) {
-    if (kodeInput.trim() === c.jawabanBenar) {
+    void unlockAudio();
+    if (kodeInput.trim().toLowerCase() === c.jawabanBenar.toLowerCase()) {
+      playSolve(true);
       setWinners((prev) => ({
         ...prev,
         [c.id]: { name: namaPemain.toUpperCase(), waktu: "01m 28d" },
@@ -136,6 +210,7 @@ export function ArenaDetektifPemain() {
         text: `JUARA PERTAMA: ${namaPemain.toUpperCase()}! Kasus berhasil dipecahkan.`,
       });
     } else {
+      playWrong();
       setFeedback({
         ok: false,
         text: "Kode belum tepat! Coba buka dan periksa amplop bukti lagi.",
@@ -144,6 +219,8 @@ export function ArenaDetektifPemain() {
   }
 
   function bukaModalGanti() {
+    void unlockAudio();
+    playClick();
     setDraftNama(namaPemain);
     setDraftAvatar(avatarName);
     setGantiOpen(true);
@@ -160,6 +237,39 @@ export function ArenaDetektifPemain() {
   const activeAvatar = AVATARS.find((a) => a.name === avatarName) ?? AVATARS[3];
   const activeCase = CASES.find((c) => c.id === activeCaseId) ?? null;
   const activeCaseWinner = activeCase ? winners[activeCase.id] : undefined;
+  const currentStoryLine = activeCase ? activeCase.briefingPiksel[storyStep] ?? "" : "";
+  const isTalking = Boolean(activeCase && !storyDone && typedChars < currentStoryLine.length);
+
+  useEffect(() => {
+    if (!activeCase || storyDone) {
+      setTypedChars(0);
+      setMouthOpen(false);
+      return;
+    }
+    const targetLen = (activeCase.briefingPiksel[storyStep] ?? "").length;
+    setTypedChars(0);
+    const typeTimer = window.setInterval(() => {
+      setTypedChars((prev) => {
+        if (prev >= targetLen) {
+          window.clearInterval(typeTimer);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 20);
+    return () => window.clearInterval(typeTimer);
+  }, [activeCaseId, storyStep, storyDone]);
+
+  useEffect(() => {
+    if (!isTalking) {
+      setMouthOpen(false);
+      return;
+    }
+    const mouthTimer = window.setInterval(() => {
+      setMouthOpen((m) => !m);
+    }, 130);
+    return () => window.clearInterval(mouthTimer);
+  }, [isTalking]);
 
   return (
     <div className="min-h-screen w-full bg-[#F4EFE6] text-[#18181B] font-body">
@@ -195,7 +305,7 @@ export function ArenaDetektifPemain() {
           </div>
 
           {/* Tengah: Papan Mahkota Juara */}
-          <div className="grid grid-cols-3 gap-2.5 w-full xl:w-auto" aria-label="Papan Mahkota Juara">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full xl:w-auto" aria-label="Papan Mahkota Juara">
             {CASES.map((c) => {
               const win = winners[c.id];
               const solved = Boolean(win);
@@ -226,25 +336,38 @@ export function ArenaDetektifPemain() {
             })}
           </div>
 
-          {/* Kanan: Profil Detektif 1UP */}
-          <div className="bg-[#FFFBEB] border-2 border-[#18181B] rounded-xl px-3.5 py-2 flex items-center gap-3 shrink-0">
-            <span className="font-label text-[9px] bg-arcade-yellow text-[#18181B] px-2 py-1 border-2 border-[#18181B] rounded-md">
-              1UP
-            </span>
-            <svg id="active-player-avatar" className="w-8 h-8 shrink-0 border-2 border-[#18181B] rounded-lg bg-white" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              {activeAvatar.svg}
-            </svg>
-            <span id="active-player-name" className="font-title text-sm font-extrabold text-[#18181B]">
-              {namaPemain}
-            </span>
+          {/* Kanan: Kontrol Suara + Profil Detektif 1UP */}
+          <div className="flex items-center gap-2.5 flex-wrap justify-center shrink-0">
             <button
-              id="btn-ganti-profil"
               type="button"
-              onClick={bukaModalGanti}
-              className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-3 py-1 font-label text-[9px] cursor-pointer"
+              onClick={toggleSound}
+              aria-label={soundMuted ? "Nyalakan efek suara" : "Matikan efek suara"}
+              className={[
+                "arcade-btn-3d px-3 py-2 font-label text-[9px] cursor-pointer",
+                soundMuted ? "bg-[#E4E4E7] text-[#52525B]" : "bg-victory-mint text-[#18181B]",
+              ].join(" ")}
             >
-              Ganti
+              {soundMuted ? "SFX OFF" : "SFX ON"}
             </button>
+            <div className="bg-[#FFFBEB] border-2 border-[#18181B] rounded-xl px-3.5 py-2 flex items-center gap-3 shrink-0">
+              <span className="font-label text-[9px] bg-arcade-yellow text-[#18181B] px-2 py-1 border-2 border-[#18181B] rounded-md">
+                1UP
+              </span>
+              <svg id="active-player-avatar" className="w-8 h-8 shrink-0 border-2 border-[#18181B] rounded-lg bg-white" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                {activeAvatar.svg}
+              </svg>
+              <span id="active-player-name" className="font-title text-sm font-extrabold text-[#18181B]">
+                {namaPemain}
+              </span>
+              <button
+                id="btn-ganti-profil"
+                type="button"
+                onClick={bukaModalGanti}
+                className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-3 py-1 font-label text-[9px] cursor-pointer"
+              >
+                Ganti
+              </button>
+            </div>
           </div>
         </header>
 
@@ -289,7 +412,7 @@ export function ArenaDetektifPemain() {
               </span>
             </div>
             <p className="font-body text-base sm:text-lg text-[#18181B] leading-relaxed">
-              "Selamat datang, Detektif! Ada 3 berkas kasus yang menunggu untuk dipecahkan. Pilih berkas di bawah ini, buka amplop buktinya, temukan kode rahasianya, dan jadilah juara pertama!"
+              "Selamat datang, Detektif! Ada {CASES.length} berkas kasus yang menunggu untuk dipecahkan. Pilih berkas di bawah ini, dengarkan briefing kasusku, buka amplop buktinya, dan jadilah juara pertama!"
             </p>
           </div>
         </section>
@@ -302,7 +425,7 @@ export function ArenaDetektifPemain() {
               <div className="flex items-center gap-3">
                 <h2 className="font-headline text-lg sm:text-xl text-[#18181B]">BERKAS KASUS AKTIF</h2>
                 <span className="font-label text-[10px] bg-arcade-yellow text-[#18181B] border-2 border-[#18181B] px-3 py-1 rounded-full">
-                  3 BERKAS
+                  {CASES.length} BERKAS
                 </span>
               </div>
             </div>
@@ -311,7 +434,7 @@ export function ArenaDetektifPemain() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
             {CASES.map((c) => {
               const win = winners[c.id];
               const isSolved = Boolean(win);
@@ -445,29 +568,165 @@ export function ArenaDetektifPemain() {
             </header>
 
             <div className="p-6 flex flex-col gap-4 max-h-[80vh] overflow-y-auto">
-              <p className="font-body text-base text-[#27272A] leading-relaxed">
-                {activeCase.cerita}
-              </p>
+              {/* ALUR CERITA INSPEKTUR PIKSEL */}
+              {!storyDone ? (
+                <div className="bg-[#FFFBEB] border-3 border-[#18181B] rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-[4px_4px_0px_#18181B]">
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className={[
+                        "bg-[#1E293B] border-2 border-[#18181B] rounded-xl p-1.5 w-16 h-16 shrink-0 flex items-center justify-center transition-transform duration-100",
+                        mouthOpen ? "-translate-y-0.5" : "translate-y-0",
+                      ].join(" ")}
+                    >
+                      <svg className="w-12 h-12" viewBox="0 0 32 32" fill="none" aria-label="Inspektur Piksel">
+                        <rect x="8" y="3" width="16" height="3" fill="#78350F" />
+                        <rect x="6" y="6" width="20" height="3" fill="#92400E" />
+                        <rect x="6" y="8" width="20" height="2" fill="#FACC15" />
+                        <rect x="3" y="10" width="26" height="2" fill="#78350F" />
+                        <rect x="8" y="12" width="16" height="10" fill="#FDE68A" />
+                        <rect x="11" y="14" width="2" height="3" fill="#090D16" />
+                        <rect x="19" y="14" width="2" height="3" fill="#090D16" />
+                        {mouthOpen ? (
+                          <>
+                            <rect x="13" y="18" width="6" height="3" fill="#7F1D1D" />
+                            <rect x="14" y="19" width="4" height="2" fill="#FCA5A5" />
+                          </>
+                        ) : (
+                          <rect x="12" y="19" width="8" height="1.5" fill="#78350F" />
+                        )}
+                        <rect x="6" y="22" width="20" height="10" fill="#B45309" />
+                        <rect x="13" y="22" width="6" height="10" fill="#FFFFFF" />
+                        <rect x="15" y="23" width="2" height="7" fill="#EF4444" />
+                      </svg>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2 flex-wrap mb-1.5">
+                        <span className="font-label text-[9px] bg-[#18181B] text-arcade-yellow px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+                          <span>INSPEKTUR PIKSEL BERCERITA</span>
+                          {isTalking && <span className="inline-block w-1.5 h-1.5 rounded-full bg-arcade-emerald animate-ping" />}
+                        </span>
+                        <span className="font-mono text-xs font-bold text-[#71717A]">
+                          Bagian {storyStep + 1} / {activeCase.briefingPiksel.length}
+                        </span>
+                      </div>
+                      <p className="font-body text-sm sm:text-base font-semibold text-[#18181B] leading-relaxed min-h-[3.5rem]">
+                        {currentStoryLine.slice(0, typedChars)}
+                        {isTalking && <span className="inline-block ml-0.5 text-[#EA580C] animate-pulse">▍</span>}
+                      </p>
+                    </div>
+                  </div>
 
-              {/* Tombol Buka Amplop Bukti */}
-              <button
-                type="button"
-                onClick={() => setAmplopTerbuka((v) => !v)}
-                className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-4 py-3 font-body text-sm font-extrabold flex items-center justify-center gap-2.5 cursor-pointer"
-              >
-                <svg className="w-5 h-5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <rect x="1" y="3" width="14" height="10" fill="#FFFFFF" stroke="#090D16" strokeWidth="2" />
-                  <path d="M2 4L8 9L14 4" stroke="#090D16" strokeWidth="2" />
-                </svg>
-                <span>
-                  {amplopTerbuka ? "TUTUP AMPLOP BUKTI" : `BUKA AMPLOP BUKTI (${activeCase.fileBukti})`}
-                </span>
-              </button>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setStoryDone(true);
+                      }}
+                      className="font-body text-xs font-bold text-[#71717A] hover:text-[#18181B] underline cursor-pointer"
+                    >
+                      Lewati cerita
+                    </button>
+                    <div className="flex items-center gap-2">
+                      {storyStep > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playTalkBlip();
+                            setStoryStep((s) => Math.max(0, s - 1));
+                          }}
+                          className="arcade-btn-3d bg-white text-[#18181B] px-3 py-2 font-label text-[10px] cursor-pointer"
+                        >
+                          ← Kembali
+                        </button>
+                      )}
+                      {storyStep < activeCase.briefingPiksel.length - 1 ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playTalkBlip();
+                            setStoryStep((s) => s + 1);
+                          }}
+                          className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-4 py-2 font-label text-[10px] cursor-pointer"
+                        >
+                          Lanjut Cerita →
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playClick();
+                            setStoryDone(true);
+                          }}
+                          className="arcade-btn-3d bg-arcade-emerald text-[#18181B] px-4 py-2 font-label text-[10px] cursor-pointer"
+                        >
+                          Mulai Investigasi! →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-start justify-between gap-3 bg-[#FAF7F0] border-2 border-[#18181B] rounded-xl p-3.5">
+                    <p className="font-body text-sm text-[#27272A] leading-relaxed">
+                      {activeCase.cerita}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playTalkBlip();
+                        setStoryStep(0);
+                        setStoryDone(false);
+                      }}
+                      className="shrink-0 font-label text-[9px] bg-[#18181B] text-arcade-yellow px-2.5 py-1.5 rounded-lg cursor-pointer hover:opacity-90"
+                    >
+                      Dengar Cerita Piksel
+                    </button>
+                  </div>
 
-              {amplopTerbuka && (
-                <pre className="font-mono text-xs sm:text-sm bg-clue-butter text-[#18181B] border-2 border-[#18181B] rounded-xl p-4 whitespace-pre-wrap">
-                  {activeCase.isiAmplop}
-                </pre>
+                  {/* Tombol Buka Amplop Bukti */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playEnvelope();
+                      setAmplopTerbuka((v) => !v);
+                    }}
+                    className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-4 py-3 font-body text-sm font-extrabold flex items-center justify-center gap-2.5 cursor-pointer"
+                  >
+                    <svg className="w-5 h-5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <rect x="1" y="3" width="14" height="10" fill="#FFFFFF" stroke="#090D16" strokeWidth="2" />
+                      <path d="M2 4L8 9L14 4" stroke="#090D16" strokeWidth="2" />
+                    </svg>
+                    <span>
+                      {amplopTerbuka ? "TUTUP AMPLOP BUKTI" : `BUKA AMPLOP BUKTI (${activeCase.fileBukti})`}
+                    </span>
+                  </button>
+
+                  {amplopTerbuka && (
+                    <div className="bg-clue-butter text-[#18181B] border-2 border-[#18181B] rounded-xl p-4 flex flex-col gap-3">
+                      {activeCase.previewImageUrl && (
+                        <img
+                          src={activeCase.previewImageUrl}
+                          alt={`Barang bukti ${activeCase.fileBukti}`}
+                          className="w-full max-h-60 object-cover border-2 border-[#18181B] rounded-lg bg-white"
+                        />
+                      )}
+                      <pre className="font-mono text-xs sm:text-sm whitespace-pre-wrap">
+                        {activeCase.isiAmplop}
+                      </pre>
+                      {activeCase.downloadUrl && (
+                        <a
+                          href={activeCase.downloadUrl}
+                          download={activeCase.fileBukti}
+                          className="arcade-btn-3d bg-white text-[#18181B] px-4 py-2.5 font-label text-[10px] text-center cursor-pointer hover:bg-[#FAF7F0]"
+                        >
+                          ↓ DOWNLOAD BARANG BUKTI ({activeCase.fileBukti})
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
 
               {activeCase.clue && (
