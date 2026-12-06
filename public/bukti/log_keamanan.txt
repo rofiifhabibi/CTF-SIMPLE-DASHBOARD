@@ -1,0 +1,35 @@
+============================================================
+LAPORAN KEJADIAN: PEMBOBOLAN RUANG ARSIP LANTAI 3
+WAKTU KEJADIAN: 02:15 WIB
+============================================================
+
+[1] DAFTAR ALIBI KARYAWAN (WAWANCARA SINGKAT)
+- Raka  : "Saya sudah pulang pukul 21:00 dan langsung naik kereta."
+- Sinta : "Saya lembur di lantai 1 sampai 00:30, lalu langsung pulang."
+- Bima  : "Saya sedang izin sakit di rumah seharian penuh."
+- Dito  : "Saya sudah tidur di rumah sejak pukul 23:00 malam."
+
+------------------------------------------------------------
+[2] LOG KARTU AKSES PINTU (GATE & RUANGAN)
+20:58 | KARTU-01 (Raka)  | KELUAR -> LOBI UTAMA
+21:03 | KARTU-01 (Raka)  | KELUAR -> GERBANG PARKIR
+00:31 | KARTU-04 (Sinta) | KELUAR -> LOBI UTAMA
+00:34 | KARTU-04 (Sinta) | KELUAR -> GERBANG PARKIR
+02:14 | KARTU-TAMU-09    | MASUK  -> KORIDOR LANTAI 3
+02:15 | KARTU-TAMU-09    | MASUK  -> RUANG ARSIP LANTAI 3
+02:22 | KARTU-TAMU-09    | KELUAR -> TANGGA DARURAT
+
+------------------------------------------------------------
+[3] LOG JARINGAN WI-FI KANTOR (ROUTER OTOMATIS)
+19:10 | DEVICE: LAPTOP-SINTA | AP: WIFI-LANTAI-1 | TERHUBUNG
+20:59 | DEVICE: HP-RAKA      | AP: WIFI-LOBI     | TERPUTUS
+00:33 | DEVICE: LAPTOP-SINTA | AP: WIFI-LANTAI-1 | TERPUTUS
+02:11 | DEVICE: HP-DITO      | AP: WIFI-LANTAI-3 | TERHUBUNG
+02:12 | DEVICE: HP-DITO      | AP: WIFI-LANTAI-3 | AKSES: PETA_ARSIP.PDF
+02:24 | DEVICE: HP-DITO      | AP: WIFI-LANTAI-3 | TERPUTUS
+
+------------------------------------------------------------
+CATATAN PENYIDIK:
+Temukan siapa yang berbohong dan jam pasti ia masuk ke Ruang Arsip.
+Format Flag: CTF{namapelaku_jamakses}
+(Contoh: CTF{bima_0100})

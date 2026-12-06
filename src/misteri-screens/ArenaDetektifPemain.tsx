@@ -25,6 +25,7 @@ interface CaseItem {
   fileBukti: string;
   isiAmplop: string;
   downloadUrl?: string;
+  openUrl?: string;
   previewImageUrl?: string;
   clue?: string;
   jawabanBenar: string;
@@ -58,66 +59,50 @@ const CASES: CaseItem[] = [
   {
     id: 2,
     stage: "KASUS 02",
-    kategori: "SANDI KUNO",
+    kategori: "ANALISIS LOG",
     stars: "★☆☆",
     headerBg: "bg-[#7C3AED]",
     headerText: "text-white",
     accentBg: "bg-[#EDE9FE]",
-    judul: "Misteri Brankas Toko Roti",
+    judul: "Alibi di Tengah Malam",
     cerita:
-      "Pemilik toko lupa kombinasi brankas resep rahasianya dan hanya meninggalkan secarik kertas catatan aneh di meja kasir.",
+      "Ruang arsip lantai 3 dibobol dini hari. Empat karyawan memberikan alibi masing masing, namun catatan pintu dan jaringan menyimpan fakta yang berbeda. Format flag: CTF{namapelaku_jamakses}.",
     briefingPiksel: [
-      "\"Dengarkan baik baik, Detektif. Pagi ini Pak Anton, pemilik Toko Roti Manis, panik menelepon biro kita.\"",
-      "\"Brankas resep warisan keluarganya terkunci rapat, dan ia hanya menemukan secarik kertas catatan di meja kasir.\"",
-      "\"Buka amplop bukti di bawah ini, periksa isi catatannya, dan temukan kode pembuka brankasnya!\""
+      "\"Selamat datang di kasus kedua, Detektif. Semalam ruang arsip rahasia kita dibobol tepat tengah malam.\"",
+      "\"Ada empat karyawan yang sudah dimintai keterangan. Semuanya mengaku punya alibi yang rapi.\"",
+      "\"Tapi mesin tidak pernah berbohong. Unduh catatan log keamanan di dalam amplop bukti, cocokkan waktunya, dan temukan siapa yang berdusta!\""
     ],
-    fileBukti: "catatan_roti.txt",
+    fileBukti: "log_keamanan.txt",
+    downloadUrl: "/bukti/log_keamanan.txt",
+    openUrl: "/bukti/log_keamanan.txt",
     isiAmplop:
-      "Isi Amplop catatan_roti.txt:\n\nResep rahasia tersimpan di balik sandi sederhana.\nKODE RAHASIA = CTF{ROTI_MANIS_01}",
-    jawabanBenar: "CTF{ROTI_MANIS_01}",
+      "Barang Bukti: log_keamanan.txt\n\nCatatan Penyidik:\nBandingkan pengakuan keempat karyawan dengan jejak kartu akses pintu dan log jaringan pada malam kejadian.\n\nFormat Flag: CTF{namapelaku_jamakses}",
+    clue: "PETUNJUK INSPEKTUR: Jangan hanya percaya pada kartu pintu. Perangkat yang terhubung ke jaringan sering kali membocorkan siapa yang sebenarnya masih berada di gedung.",
+    jawabanBenar: "CTF{dito_0215}",
   },
   {
     id: 3,
     stage: "KASUS 03",
-    kategori: "JEJAK PESAN",
-    stars: "★★☆",
+    kategori: "JEJAK WEB",
+    stars: "★★★",
     headerBg: "bg-[#0284C7]",
     headerText: "text-white",
     accentBg: "bg-[#E0F2FE]",
-    judul: "Pesan Rahasia di Kafe",
+    judul: "Halaman yang Disembunyikan",
     cerita:
-      "Seseorang meninggalkan catatan rahasia sebelum pergi terburu buru. Periksa isi catatan tersebut untuk menemukan kode kuncinya!",
+      "Sebuah portal internal organisasi tiba tiba menampilkan pesan error seolah kosong. Selidiki halaman tersebut karena pengembangnya dikenal ceroboh. Format flag: CTF{...}.",
     briefingPiksel: [
-      "\"Kasus ketiga datang dari Kafe Sudut Kota. Seorang informan meninggalkan meja dengan tergesa gesa.\"",
-      "\"Barista menemukan arsip catatan pesanan yang tampak biasa saja, tapi instingku bilang ada pesan tersembunyi di baris bawah.\"",
-      "\"Periksa amplop bukti dengan teliti, Detektif. Jangan lewatkan satu baris pun!\""
+      "\"Kasus ketiga ini datang dari dunia maya, Detektif. Kita menemukan halaman portal internal milik sindikat.\"",
+      "\"Sekilas halaman itu terlihat tertutup dan hanya menampilkan pesan perbaikan. Tapi instingku berkata lain.\"",
+      "\"Buka halaman buktinya di browser. Ingat, apa yang tampil di layar belum tentu seluruh isi halaman!\""
     ],
-    fileBukti: "catatan_kafe.zip",
+    fileBukti: "portal_rahasia.html",
+    downloadUrl: "/bukti/portal_rahasia.html",
+    openUrl: "/bukti/portal_rahasia.html",
     isiAmplop:
-      "Isi Amplop catatan_kafe.zip:\n\nPesanan meja 4: 2x Kopi Susu Gula Aren.\nCatatan tersembunyi di baris bawah:\nKODE RAHASIA = CTF{KOPI_SUSU_77}",
-    clue: "PETUNJUK INSPEKTUR: Jangan berhenti membaca di bagian atas saja. Terkadang hal terpenting justru tertinggal di bagian paling akhir.",
-    jawabanBenar: "CTF{KOPI_SUSU_77}",
-  },
-  {
-    id: 4,
-    stage: "KASUS 04",
-    kategori: "FOTO MISTERIUS",
-    stars: "★★★",
-    headerBg: "bg-[#EA580C]",
-    headerText: "text-white",
-    accentBg: "bg-[#FFEDD5]",
-    judul: "Petunjuk di Balik Foto Dermaga",
-    cerita:
-      "Sebuah foto dikirim secara anonim ke kantor polisi. Konon lokasi rahasia tersembunyi di dalam informasi detail file foto ini.",
-    briefingPiksel: [
-      "\"Ini kasus yang cukup licin. Seseorang mengirim foto dermaga secara anonim ke meja redaksi.\"",
-      "\"Sekilas hanya foto pemandangan biasa, tapi setiap foto digital menyimpan informasi detail di balik layarnya.\"",
-      "\"Cek isi amplop bukti untuk membaca detail foto tersebut dan ungkap kode rahasianya!\""
-    ],
-    fileBukti: "foto_dermaga.jpg",
-    isiAmplop:
-      "Informasi Detail Foto (foto_dermaga.jpg):\n\nLokasi: Dermaga Utara No. 8\nKamera: PixelCam 16\nCatatan Pemilik: CTF{DERMAGA_SENJA_08}",
-    jawabanBenar: "CTF{DERMAGA_SENJA_08}",
+      "Barang Bukti: portal_rahasia.html\n\nCatatan Laboratorium:\nHalaman web selalu memiliki struktur di balik tampilannya. Periksa bagian yang tidak ikut digambar di layar browser.\n\nFormat Flag: CTF{...}",
+    clue: "PETUNJUK INSPEKTUR: Terkadang apa yang tampil di layar browser bukanlah seluruh isi halaman. Coba intip di balik tirainya.",
+    jawabanBenar: "CTF{kode_web_404}",
   },
 ];
 
@@ -305,7 +290,7 @@ export function ArenaDetektifPemain() {
           </div>
 
           {/* Tengah: Papan Mahkota Juara */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full xl:w-auto" aria-label="Papan Mahkota Juara">
+          <div className="grid grid-cols-3 gap-2.5 w-full xl:w-auto" aria-label="Papan Mahkota Juara">
             {CASES.map((c) => {
               const win = winners[c.id];
               const solved = Boolean(win);
@@ -434,7 +419,7 @@ export function ArenaDetektifPemain() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
             {CASES.map((c) => {
               const win = winners[c.id];
               const isSolved = Boolean(win);
@@ -715,14 +700,28 @@ export function ArenaDetektifPemain() {
                       <pre className="font-mono text-xs sm:text-sm whitespace-pre-wrap">
                         {activeCase.isiAmplop}
                       </pre>
-                      {activeCase.downloadUrl && (
-                        <a
-                          href={activeCase.downloadUrl}
-                          download={activeCase.fileBukti}
-                          className="arcade-btn-3d bg-white text-[#18181B] px-4 py-2.5 font-label text-[10px] text-center cursor-pointer hover:bg-[#FAF7F0]"
-                        >
-                          ↓ DOWNLOAD BARANG BUKTI ({activeCase.fileBukti})
-                        </a>
+                      {(activeCase.openUrl || activeCase.downloadUrl) && (
+                        <div className="flex flex-wrap gap-2">
+                          {activeCase.openUrl && (
+                            <a
+                              href={activeCase.openUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="arcade-btn-3d flex-1 bg-arcade-emerald text-[#18181B] px-4 py-2.5 font-label text-[10px] text-center cursor-pointer hover:bg-victory-mint"
+                            >
+                              ↗ BUKA DI TAB BARU ({activeCase.fileBukti})
+                            </a>
+                          )}
+                          {activeCase.downloadUrl && (
+                            <a
+                              href={activeCase.downloadUrl}
+                              download={activeCase.fileBukti}
+                              className="arcade-btn-3d flex-1 bg-white text-[#18181B] px-4 py-2.5 font-label text-[10px] text-center cursor-pointer hover:bg-[#FAF7F0]"
+                            >
+                              ↓ DOWNLOAD ({activeCase.fileBukti})
+                            </a>
+                          )}
+                        </div>
                       )}
                     </div>
                   )}
