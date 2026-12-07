@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AVATARS, loadSavedPlayer, savePlayer } from "./avatars";
 import {
   getMuted,
   playClick,
   playEnvelope,
+  playNotice,
   playSolve,
   playTalkBlip,
   playWrong,
@@ -132,8 +133,10 @@ export function ArenaDetektifPemain() {
   const [namaPemain, setNamaPemain] = useState("Detektif_Dina");
   const [avatarName, setAvatarName] = useState("Detektif Rambut Ungu");
 
-  // Mulai tanpa pemenang (mode siap pakai / buat soal)
+  // State sesi & pemenang dari server (/api/arena-state)
+  const [activeSession, setActiveSession] = useState<0 | 1 | 2 | 3>(0);
   const [winners, setWinners] = useState<Record<number, { name: string; waktu: string }>>({});
+  const prevSessionRef = useRef<number | null>(null);
 
   // Modal investigasi kasus yang sedang dibuka
   const [activeCaseId, setActiveCaseId] = useState<number | null>(null);
@@ -159,6 +162,35 @@ export function ArenaDetektifPemain() {
       setAvatarName(saved.avatarName);
       setDraftAvatar(saved.avatarName);
     }
+
+    let cancelled = false;
+    async function syncState() {
+      try {
+        const res = await fetch("/api/arena-state", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          activeSession?: 0 | 1 | 2 | 3;
+          winners?: Record<number, { name: string; waktu: string }>;
+        };
+        const nextSession = data.activeSession ?? 0;
+        if (prevSessionRef.current !== null && prevSessionRef.current !== nextSession) {
+          setActiveCaseId(null);
+          if (nextSession > 0) playNotice();
+        }
+        prevSessionRef.current = nextSession;
+        setActiveSession(nextSession);
+        setWinners(data.winners ?? {});
+      } catch {
+        /* abaikan error polling sementara */
+      }
+    }
+
+    void syncState();
+    const timer = window.setInterval(() => void syncState(), 1500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, []);
 
   function toggleSound() {
@@ -182,17 +214,46 @@ export function ArenaDetektifPemain() {
     setFeedback(null);
   }
 
-  function kirimKode(c: CaseItem) {
+  async function kirimKode(c: CaseItem) {
     void unlockAudio();
     if (kodeInput.trim().toLowerCase() === c.jawabanBenar.toLowerCase()) {
       playSolve(true);
+      try {
+        const res = await fetch("/api/arena-state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "solve",
+            caseId: c.id,
+            playerName: namaPemain,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            firstBlood?: boolean;
+            state?: { winners?: Record<number, { name: string; waktu: string }> };
+          };
+          const serverWinners = data.state?.winners ?? {};
+          setWinners(serverWinners);
+          const w = serverWinners[c.id];
+          setFeedback({
+            ok: true,
+            text: data.firstBlood
+              ? `JUARA PERTAMA: ${w?.name ?? namaPemain.toUpperCase()}! Menunggu Admin memulai sesi berikutnya.`
+              : `BENAR! Kasus ini sudah lebih dulu dipecahkan oleh ${w?.name ?? "detektif lain"}. Menunggu Admin ganti sesi.`,
+          });
+          return;
+        }
+      } catch {
+        /* fallback lokal jika offline */
+      }
       setWinners((prev) => ({
         ...prev,
         [c.id]: { name: namaPemain.toUpperCase(), waktu: "01m 28d" },
       }));
       setFeedback({
         ok: true,
-        text: `JUARA PERTAMA: ${namaPemain.toUpperCase()}! Kasus berhasil dipecahkan.`,
+        text: `JUARA PERTAMA: ${namaPemain.toUpperCase()}! Menunggu Admin memulai sesi berikutnya.`,
       });
     } else {
       playWrong();
@@ -397,30 +458,47 @@ export function ArenaDetektifPemain() {
               </span>
             </div>
             <p className="font-body text-base sm:text-lg text-[#18181B] leading-relaxed">
-              "Selamat datang, Detektif! Ada {CASES.length} berkas kasus yang menunggu untuk dipecahkan. Pilih berkas di bawah ini, dengarkan briefing kasusku, buka amplop buktinya, dan jadilah juara pertama!"
+              {activeSession === 0
+                ? "\"Selamat datang, Detektif! Saat ini kita sedang bersiap. Tunggu aba aba dari Admin untuk membuka berkas Kasus 01!\""
+                : `"Sesi ${activeSession} sudah dimulai, Detektif! Fokus pecahkan berkas Kasus 0${activeSession} di bawah ini, dengarkan briefingku, dan jadilah juara pertama!"`}
             </p>
           </div>
         </section>
 
-        {/* 3. PILIHAN BERKAS KASUS */}
+        {/* 3. PILIHAN BERKAS KASUS (PER SESI) */}
         <section aria-label="Pilihan Berkas Kasus">
           <div className="flex items-end justify-between mb-5 flex-wrap gap-3">
             <div>
               <p className="font-label text-[10px] text-[#EA580C] mb-1.5">MEJA INVESTIGASI</p>
               <div className="flex items-center gap-3">
-                <h2 className="font-headline text-lg sm:text-xl text-[#18181B]">BERKAS KASUS AKTIF</h2>
+                <h2 className="font-headline text-lg sm:text-xl text-[#18181B]">
+                  {activeSession === 0 ? "MENUNGGU SESI DIMULAI" : `SESI ${activeSession} AKTIF`}
+                </h2>
                 <span className="font-label text-[10px] bg-arcade-yellow text-[#18181B] border-2 border-[#18181B] px-3 py-1 rounded-full">
-                  {CASES.length} BERKAS
+                  {activeSession === 0 ? "STANDBY" : `KASUS 0${activeSession}`}
                 </span>
               </div>
             </div>
             <span className="font-body text-xs sm:text-sm font-bold bg-white px-4 py-2 border-2 border-[#18181B] rounded-full shadow-[2px_2px_0px_#18181B]">
-              Aturan: 1 Juara Pertama Tercepat per Kasus
+              Aturan: 1 Juara Pertama Tercepat per Sesi
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {CASES.map((c) => {
+          {activeSession === 0 ? (
+            <div className="arcade-box bg-white p-8 sm:p-10 text-center flex flex-col items-center gap-4">
+              <span className="font-label text-[10px] bg-clue-butter text-[#18181B] border-2 border-[#18181B] px-4 py-1.5 rounded-full animate-pulse">
+                MENUNGGU ADMIN MEMULAI SESI 1...
+              </span>
+              <h3 className="font-title text-2xl font-extrabold text-[#18181B]">
+                Meja Investigasi Masih Terkunci
+              </h3>
+              <p className="font-body text-sm sm:text-base text-[#52525B] max-w-xl leading-relaxed">
+                Pastikan nama panggilan dan avatarmu sudah siap di pojok kanan atas. Begitu Admin memulai Sesi 1, berkas Kasus 01 akan langsung muncul di layar ini secara otomatis!
+              </p>
+            </div>
+          ) : (
+            <div className="max-w-2xl mx-auto">
+              {CASES.filter((c) => c.id === activeSession).map((c) => {
               const win = winners[c.id];
               const isSolved = Boolean(win);
 
@@ -506,7 +584,7 @@ export function ArenaDetektifPemain() {
                         disabled
                         className="arcade-btn-3d w-full bg-surface-muted text-on-surface-muted py-3 font-label text-xs cursor-not-allowed"
                       >
-                        KASUS TERKUNCI
+                        KASUS SELESAI • MENUNGGU ADMIN GANTI SESI
                       </button>
                     ) : (
                       <button
@@ -521,7 +599,8 @@ export function ArenaDetektifPemain() {
                 </article>
               );
             })}
-          </div>
+            </div>
+          )}
         </section>
       </div>
 

@@ -9,6 +9,7 @@ export default [
   route("admin", "routes/ruang-kontrol-admin.tsx"),           // Layar Ruang Kontrol Admin
 
   // ---------- API (backend, tidak mengubah tampilan) ----------
+  route("api/arena-state", "routes/api.arena-state.tsx"),
   route("api/session", "routes/api.session.tsx"),
   route("api/feed", "routes/api.feed.tsx"),
   route("api/challenges", "routes/api.challenges.tsx"),

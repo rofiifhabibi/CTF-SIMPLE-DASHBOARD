@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface KasusAdmin {
   id: number;
@@ -17,32 +17,32 @@ const INITIAL_KASUS: KasusAdmin[] = [
   {
     id: 1,
     stageLabel: "Kasus 01",
-    judul: "Misteri Brankas Toko Roti",
-    cerita: "Pemilik toko lupa kombinasi brankas resep rahasianya dan hanya meninggalkan secarik kertas catatan aneh di meja kasir.",
-    kodeRahasia: "CTF{ROTI_MANIS_01}",
-    fileBukti: "catatan_roti.txt",
+    judul: "Jejak Sang Buronan",
+    cerita: "Pelaku mengunggah satu foto jalanan sebelum menghilang. Lacak lokasi dan rahasia di dalam berkas fotonya.",
+    kodeRahasia: "CTF{braga_jam_1603}",
+    fileBukti: "jejak_buronan.jpg",
     selesai: false,
-    clueOn: false,
+    clueOn: true,
   },
   {
     id: 2,
     stageLabel: "Kasus 02",
-    judul: "Pesan Rahasia di Kafe",
-    cerita: "Seseorang meninggalkan catatan rahasia sebelum pergi terburu-buru. Periksa isi catatan tersebut untuk menemukan kode kuncinya!",
-    kodeRahasia: "CTF{KOPI_SUSU_77}",
-    fileBukti: "catatan_kafe.zip",
+    judul: "Alibi di Tengah Malam",
+    cerita: "Ruang arsip lantai 3 dibobol dini hari. Cocokkan alibi karyawan dengan catatan akses pintu dan log Wi-Fi.",
+    kodeRahasia: "CTF{dito_0215}",
+    fileBukti: "log_keamanan.txt",
     selesai: false,
     clueOn: true,
   },
   {
     id: 3,
     stageLabel: "Kasus 03",
-    judul: "Petunjuk di Balik Foto Dermaga",
-    cerita: "Sebuah foto dikirim secara anonim ke kantor polisi. Konon lokasi rahasia tersembunyi di dalam informasi detail file foto ini.",
-    kodeRahasia: "CTF{DERMAGA_SENJA_08}",
-    fileBukti: "foto_dermaga.jpg",
+    judul: "Halaman yang Disembunyikan",
+    cerita: "Portal internal organisasi terlihat error. Periksa bagian di balik tampilan layar browser.",
+    kodeRahasia: "CTF{kode_web_404}",
+    fileBukti: "portal_rahasia.html",
     selesai: false,
-    clueOn: false,
+    clueOn: true,
   },
 ];
 
@@ -50,8 +50,12 @@ const INITIAL_KASUS: KasusAdmin[] = [
 export function RuangKontrolAdmin() {
   const [sirineAktif, setSirineAktif] = useState(true);
   const [bannerPemenang, setBannerPemenang] = useState(false);
+  const [latestWinnerName, setLatestWinnerName] = useState<string | null>(null);
+  const [activeSession, setActiveSession] = useState<0 | 1 | 2 | 3>(0);
+  const [winners, setWinners] = useState<Record<number, { name: string; waktu: string }>>({});
   const [daftarKasus, setDaftarKasus] = useState<KasusAdmin[]>(INITIAL_KASUS);
   const [infoStatus, setInfoStatus] = useState<string | null>(null);
+  const prevWinnerCountRef = useRef<number | null>(null);
 
   // Modal states
   const [editKasus, setEditKasus] = useState<KasusAdmin | null>(null);
@@ -174,10 +178,85 @@ export function RuangKontrolAdmin() {
     setBuatBaruOpen(false);
   }
 
-  function resetGame() {
+  useEffect(() => {
+    let cancelled = false;
+    async function pollState() {
+      try {
+        const res = await fetch("/api/arena-state", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          activeSession?: 0 | 1 | 2 | 3;
+          winners?: Record<number, { name: string; waktu: string }>;
+        };
+        const nextWinners = data.winners ?? {};
+        const count = Object.keys(nextWinners).length;
+        if (prevWinnerCountRef.current !== null && count > prevWinnerCountRef.current) {
+          const newest = nextWinners[data.activeSession ?? 1] ?? Object.values(nextWinners).at(-1);
+          if (newest) setLatestWinnerName(newest.name);
+          bunyikanSirine();
+          setBannerPemenang(true);
+        }
+        prevWinnerCountRef.current = count;
+        setActiveSession(data.activeSession ?? 0);
+        setWinners(nextWinners);
+        setDaftarKasus((prev) =>
+          prev.map((k) => {
+            const w = nextWinners[k.id];
+            return w
+              ? { ...k, selesai: true, pemenang: w.name, waktu: w.waktu }
+              : { ...k, selesai: false, pemenang: undefined, waktu: undefined };
+          })
+        );
+      } catch {
+        /* abaikan error polling sementara */
+      }
+    }
+
+    void pollState();
+    const timer = window.setInterval(() => void pollState(), 1500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [sirineAktif]);
+
+  async function pilihSesi(session: 0 | 1 | 2 | 3) {
+    try {
+      const res = await fetch("/api/arena-state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "set_session", session }),
+      });
+      if (res.ok) {
+        setActiveSession(session);
+        setBannerPemenang(false);
+        setInfoStatus(
+          session === 0
+            ? "Sesi ditutup (mode Standby). Pemain menunggu Sesi 1."
+            : `Sesi ${session} (Kasus 0${session}) sekarang AKTIF untuk semua pemain!`
+        );
+      }
+    } catch {
+      setInfoStatus("Gagal mengubah sesi. Pastikan server berjalan.");
+    }
+  }
+
+  async function resetGame() {
+    try {
+      await fetch("/api/arena-state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset_all" }),
+      });
+    } catch {
+      /* ignore */
+    }
+    setActiveSession(0);
+    setWinners({});
     setDaftarKasus(INITIAL_KASUS);
-    setBannerPemenang(true);
-    setInfoStatus("Semua kasus dikembalikan ke kondisi awal!");
+    setBannerPemenang(false);
+    setLatestWinnerName(null);
+    setInfoStatus("Semua sesi & pemenang berhasil direset ke Standby (Sesi 0)!");
   }
 
   const btnSirine = sirineAktif
@@ -206,6 +285,70 @@ export function RuangKontrolAdmin() {
         </header>
 
         <main className="flex flex-col gap-6 sm:gap-8">
+          {/* 1B. KONTROL SESI LIVE */}
+          <section aria-label="Kontrol Sesi Live" className="arcade-box bg-[#FFFBEB] text-[#18181B] p-gutter-lg flex flex-col gap-4 border-l-8 border-l-[#059669]">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-title text-title-lg text-[#18181B]">Kontrol Sesi Live (Sinkron ke Layar Pemain)</h2>
+                <p className="font-body text-sm font-bold text-[#52525B] mt-1">
+                  {activeSession === 0
+                    ? "Status saat ini: STANDBY — Semua pemain sedang menunggu Anda memulai Sesi 1."
+                    : `Status saat ini: SESI ${activeSession} AKTIF (Kasus 0${activeSession})${
+                        winners[activeSession]
+                          ? ` • SUDAH DIPECAHKAN OLEH ${winners[activeSession].name} (${winners[activeSession].waktu})!`
+                          : " • Menunggu pemenang pertama..."
+                      }`}
+                </p>
+              </div>
+              <span
+                className={[
+                  "font-label text-[10px] px-3 py-1.5 border-2 border-[#18181B] rounded-full shrink-0",
+                  activeSession === 0 ? "bg-clue-butter text-[#18181B]" : "bg-arcade-emerald text-[#18181B]",
+                ].join(" ")}
+              >
+                {activeSession === 0 ? "STANDBY (SESI 0)" : `SESI ${activeSession} LIVE`}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {([1, 2, 3] as const).map((s) => {
+                const isCurrent = activeSession === s;
+                const solved = Boolean(winners[s]);
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => void pilihSesi(s)}
+                    className={[
+                      "arcade-btn-3d px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center gap-1",
+                      isCurrent
+                        ? "bg-[#18181B] text-arcade-yellow"
+                        : solved
+                          ? "bg-victory-mint text-[#18181B]"
+                          : "bg-white text-[#18181B] hover:bg-[#FAF7F0]",
+                    ].join(" ")}
+                  >
+                    <span>{isCurrent ? `● SESI ${s} AKTIF` : `MULAI SESI ${s}`}</span>
+                    <span className="font-body text-[11px] font-bold opacity-85">
+                      Kasus 0{s}{solved ? ` (${winners[s].name})` : ""}
+                    </span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => void pilihSesi(0)}
+                className={[
+                  "arcade-btn-3d px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center gap-1",
+                  activeSession === 0 ? "bg-[#18181B] text-arcade-yellow" : "bg-surface-muted text-[#18181B]",
+                ].join(" ")}
+              >
+                <span>TUTUP SESI (STANDBY)</span>
+                <span className="font-body text-[11px] font-bold opacity-85">Kunci layar pemain</span>
+              </button>
+            </div>
+          </section>
+
           {/* 2. PANEL SIRINE & KONTROL UTAMA */}
           <section aria-label="Panel Sirine dan Kontrol Utama" className="arcade-box bg-surface text-on-surface p-gutter-lg flex flex-col gap-gutter-lg">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md border-b-4 border-pixel-ink pb-gutter-lg">
@@ -248,7 +391,9 @@ export function RuangKontrolAdmin() {
           <section id="banner-pemenang" aria-label="Preview Banner Notifikasi Kemenangan" className={["arcade-box bg-slate-900 p-gutter-xl flex items-center justify-center", bannerPemenang ? "" : "hidden"].join(" ").trim()}>
             <div role="alertdialog" aria-labelledby="banner-title" className="arcade-box bg-arcade-yellow text-on-arcade-yellow max-w-xl w-full p-gutter-xl flex flex-col items-center text-center gap-gutter-lg">
               <div className="bg-pixel-ink text-arcade-yellow px-gutter-md py-gutter-sm border-2 border-surface rounded-full">
-                <span id="banner-title" data-design-text-token="headline-md" className="font-headline text-headline-md">STAGE CLEAR! JUARA BARU!</span>
+                <span id="banner-title" data-design-text-token="headline-md" className="font-headline text-headline-md">
+                  {latestWinnerName ? `JUARA BARU: ${latestWinnerName}!` : "STAGE CLEAR! JUARA BARU!"}
+                </span>
               </div>
               <svg className="w-28 h-28" viewBox="0 0 16 16" fill="none" aria-label="Mahkota Emas Juara">
                 <rect x="1" y="4" width="2" height="8" fill="#FFFFFF" stroke="#090D16" strokeWidth="1" />
