@@ -5,12 +5,12 @@ import {
   getMuted,
   playClick,
   playEnvelope,
+  playFirstBlood,
   playNotice,
   playSolve,
   playTalkBlip,
   playWrong,
   setMuted,
-  stopBgm,
   unlockAudio,
 } from "@/lib/audio";
 
@@ -120,7 +120,7 @@ export function ArenaDetektifPemain() {
               const info = nextClosed[cid];
               const cObj = nextCases.find((item) => item.id === cid);
               if (info && cObj) {
-                playSolve(true);
+                playFirstBlood();
                 setFirstBloodPopup({
                   stage: cObj.stage,
                   judul: cObj.judul,
@@ -149,7 +149,6 @@ export function ArenaDetektifPemain() {
       cancelled = true;
       window.clearInterval(timer);
       window.removeEventListener("pointerdown", handleFirstClick);
-      stopBgm();
     };
   }, []);
 
@@ -214,7 +213,8 @@ export function ArenaDetektifPemain() {
       }
 
       if (data.ok) {
-        playSolve(Boolean(data.isFirstBlood));
+        if (data.isFirstBlood) playFirstBlood();
+        else playSolve(false);
         if (data.alreadySolved) {
           setFeedback({
             ok: true,

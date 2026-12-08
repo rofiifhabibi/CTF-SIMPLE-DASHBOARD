@@ -7,19 +7,6 @@ const UNLOCKED_KEY = "ctf_audio_unlocked";
 
 let ctx: AudioContext | null = null;
 let unlocked = false;
-let bgmTimer: number | null = null;
-let bgmStep = 0;
-
-const BGM_NOTES = [
-  { bass: 110.0, lead: 329.63 }, // A2 + E4
-  { bass: 0, lead: 392.0 },      // G4
-  { bass: 130.81, lead: 440.0 }, // C3 + A4
-  { bass: 0, lead: 392.0 },      // G4
-  { bass: 146.83, lead: 493.88 },// D3 + B4
-  { bass: 0, lead: 440.0 },      // A4
-  { bass: 123.47, lead: 329.63 },// B2 + E4
-  { bass: 0, lead: 293.66 },     // D4
-];
 
 export function isBrowser() {
   return typeof window !== "undefined";
@@ -32,8 +19,6 @@ export function getMuted(): boolean {
 export function setMuted(m: boolean) {
   if (!isBrowser()) return;
   window.localStorage.setItem(MUTE_KEY, m ? "1" : "0");
-  if (m) stopBgm();
-  else startBgm();
 }
 
 export function getVolume(): number {
@@ -76,7 +61,6 @@ export async function unlockAudio(): Promise<boolean> {
     osc.stop(c.currentTime + 0.01);
     unlocked = true;
     window.localStorage.setItem(UNLOCKED_KEY, "1");
-    if (!getMuted()) startBgm();
     return true;
   } catch {
     return false;
@@ -189,38 +173,22 @@ export function playWrong() {
   });
 }
 
-/** Mulai backsound misteri detektif pelan di background. */
-export function startBgm() {
-  if (!isBrowser() || getMuted() || bgmTimer !== null) return;
-  const c = ensureCtx();
-  if (!c) return;
-  if (c.state === "suspended") void c.resume();
-
-  bgmTimer = window.setInterval(() => {
-    if (getMuted()) {
-      stopBgm();
-      return;
-    }
-    const ctxNow = ensureCtx();
-    if (!ctxNow || ctxNow.state !== "running") return;
-    const step = BGM_NOTES[bgmStep % BGM_NOTES.length];
-    bgmStep += 1;
-
-    const master = ctxNow.createGain();
-    master.gain.value = Math.min(0.18, getVolume() * 0.16);
-    master.connect(ctxNow.destination);
-
-    if (step.bass > 0) {
-      tone(ctxNow, master, { freq: step.bass, start: 0, dur: 0.42, type: "triangle", gain: 0.45 });
-    }
-    tone(ctxNow, master, { freq: step.lead, start: 0.02, dur: 0.28, type: "sine", gain: 0.3 });
-  }, 460);
-}
-
-/** Hentikan backsound. */
-export function stopBgm() {
-  if (bgmTimer !== null && isBrowser()) {
-    window.clearInterval(bgmTimer);
-    bgmTimer = null;
-  }
+/** Suara spesial keras & dramatis saat ada FIRST BLOOD. */
+export function playFirstBlood() {
+  withMaster(0.95, (c, master) => {
+    // Sirine pembuka singkat + fanfare kemenangan
+    tone(c, master, { freq: 587.33, start: 0, dur: 0.12, type: "square", gain: 0.6 });
+    tone(c, master, { freq: 880, start: 0.11, dur: 0.12, type: "square", gain: 0.65 });
+    const fanfare = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+    fanfare.forEach((f, i) =>
+      tone(c, master, {
+        freq: f,
+        start: 0.24 + i * 0.075,
+        dur: 0.32,
+        type: "triangle",
+        gain: 0.85,
+      })
+    );
+    tone(c, master, { freq: 2093, start: 0.72, dur: 0.5, type: "sine", gain: 0.75 });
+  });
 }
