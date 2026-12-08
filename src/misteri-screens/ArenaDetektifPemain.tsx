@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AVATARS, loadSavedPlayer, savePlayer } from "./avatars";
+import { CASES, type CaseItem } from "./cases-data";
 import {
   getMuted,
   playClick,
@@ -12,131 +13,45 @@ import {
   unlockAudio,
 } from "@/lib/audio";
 
-interface CaseItem {
-  id: number;
-  stage: string;
-  kategori: string;
-  stars: string;
-  headerBg: string;
-  headerText: string;
-  accentBg: string;
-  judul: string;
-  cerita: string;
-  briefingPiksel: string[];
-  fileBukti: string;
-  isiAmplop: string;
-  downloadUrl?: string;
-  openUrl?: string;
-  previewImageUrl?: string;
-  clue?: string;
-  jawabanBenar: string;
+interface SolveRecord {
+  caseId: number;
+  playerName: string;
+  avatarName: string;
+  solvedAt: string;
+  elapsedSec: number;
+  waktu: string;
+  points: number;
+  isFirstBlood: boolean;
 }
 
-const CASES: CaseItem[] = [
-  {
-    id: 1,
-    stage: "KASUS 01",
-    kategori: "OSINT FOTO",
-    stars: "★★☆",
-    headerBg: "bg-[#059669]",
-    headerText: "text-white",
-    accentBg: "bg-[#D1FAE5]",
-    judul: "Jejak Sang Buronan",
-    cerita:
-      "Pelaku mengunggah satu foto jalanan sebelum menghilang. Amati petunjuk di dalam gambar dan selidiki berkas fotonya lebih dalam. Format flag: CTF{namajalan_koderahasia} (nama jalan 1 kata huruf kecil).",
-    briefingPiksel: [
-      "\"Perhatian, Detektif! Buronan yang kita incar sempat mengunggah satu foto jalanan sebelum menghilang tanpa jejak.\"",
-      "\"Coba perhatikan baik baik setiap sudut di dalam foto itu. Jalanan kota selalu meninggalkan jejak bagi mata yang jeli.\"",
-      "\"Dan ingat satu hal: sebuah foto tidak cuma bisa dilihat sebagai foto. Kadang ada rahasia yang bersembunyi di balik wujudnya. Gabungkan temuanmu menjadi CTF{namajalan_koderahasia}!\""
-    ],
-    fileBukti: "jejak_buronan.jpg",
-    downloadUrl: "/bukti/jejak-buronan.jpg",
-    previewImageUrl: "/bukti/jejak-buronan.jpg",
-    isiAmplop:
-      "Barang Bukti: jejak_buronan.jpg (2.5 MB)\n\nCatatan Laboratorium:\n\"Sebuah foto tidak cuma bisa dilihat sebagai foto.\"\nPeriksa kembali informasi yang menempel pada berkasnya, atau lihat isinya dengan cara yang tidak biasa.\n\nFormat Flag: CTF{namajalan_koderahasia} (nama jalan 1 kata huruf kecil)",
-    clue: "PETUNJUK INSPEKTUR: Papan nama dan kendaraan di jalanan bisa membawamu ke peta kota. Lalu ingat, foto bukan cuma sekadar gambar yang dipandang mata.",
-    jawabanBenar: "CTF{braga_jam_1603}",
-  },
-  {
-    id: 2,
-    stage: "KASUS 02",
-    kategori: "ANALISIS LOG",
-    stars: "★☆☆",
-    headerBg: "bg-[#7C3AED]",
-    headerText: "text-white",
-    accentBg: "bg-[#EDE9FE]",
-    judul: "Alibi di Tengah Malam",
-    cerita:
-      "Ruang arsip lantai 3 dibobol dini hari. Empat karyawan memberikan alibi masing masing, namun catatan pintu dan jaringan menyimpan fakta yang berbeda. Format flag: CTF{namapelaku_jamakses}.",
-    briefingPiksel: [
-      "\"Selamat datang di kasus kedua, Detektif. Semalam ruang arsip rahasia kita dibobol tepat tengah malam.\"",
-      "\"Ada empat karyawan yang sudah dimintai keterangan. Semuanya mengaku punya alibi yang rapi.\"",
-      "\"Tapi mesin tidak pernah berbohong. Unduh catatan log keamanan di dalam amplop bukti, cocokkan waktunya, dan temukan siapa yang berdusta!\""
-    ],
-    fileBukti: "log_keamanan.txt",
-    downloadUrl: "/bukti/log_keamanan.txt",
-    openUrl: "/bukti/log_keamanan.txt",
-    isiAmplop:
-      "Barang Bukti: log_keamanan.txt\n\nCatatan Penyidik:\nBandingkan pengakuan keempat karyawan dengan jejak kartu akses pintu dan log jaringan pada malam kejadian.\n\nFormat Flag: CTF{namapelaku_jamakses}",
-    clue: "PETUNJUK INSPEKTUR: Jangan hanya percaya pada kartu pintu. Perangkat yang terhubung ke jaringan sering kali membocorkan siapa yang sebenarnya masih berada di gedung.",
-    jawabanBenar: "CTF{dito_0215}",
-  },
-  {
-    id: 3,
-    stage: "KASUS 03",
-    kategori: "JEJAK WEB",
-    stars: "★★★",
-    headerBg: "bg-[#0284C7]",
-    headerText: "text-white",
-    accentBg: "bg-[#E0F2FE]",
-    judul: "Halaman yang Disembunyikan",
-    cerita:
-      "Sebuah portal internal organisasi tiba tiba menampilkan pesan error seolah kosong. Selidiki halaman tersebut karena pengembangnya dikenal ceroboh. Format flag: CTF{...}.",
-    briefingPiksel: [
-      "\"Kasus ketiga ini datang dari dunia maya, Detektif. Kita menemukan halaman portal internal milik sindikat.\"",
-      "\"Sekilas halaman itu terlihat tertutup dan hanya menampilkan pesan perbaikan. Tapi instingku berkata lain.\"",
-      "\"Buka halaman buktinya di browser. Ingat, apa yang tampil di layar belum tentu seluruh isi halaman!\""
-    ],
-    fileBukti: "portal_rahasia.html",
-    downloadUrl: "/bukti/portal_rahasia.html",
-    openUrl: "/bukti/portal_rahasia.html",
-    isiAmplop:
-      "Barang Bukti: portal_rahasia.html\n\nCatatan Laboratorium:\nHalaman web selalu memiliki struktur di balik tampilannya. Periksa bagian yang tidak ikut digambar di layar browser.\n\nFormat Flag: CTF{...}",
-    clue: "PETUNJUK INSPEKTUR: Terkadang apa yang tampil di layar browser bukanlah seluruh isi halaman. Coba intip di balik tirainya.",
-    jawabanBenar: "CTF{kode_web_404}",
-  },
-];
-
-function CrownIcon({ active }: { active: boolean }) {
-  if (!active) {
-    return (
-      <svg className="w-4 h-4 shrink-0 opacity-45" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <rect x="2" y="6" width="12" height="6" fill="#71717A" />
-        <rect x="7" y="3" width="2" height="3" fill="#71717A" />
-      </svg>
-    );
-  }
-  return (
-    <svg className="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <rect x="1" y="5" width="2" height="7" fill="#FACC15" />
-      <rect x="7" y="3" width="2" height="9" fill="#FACC15" />
-      <rect x="13" y="5" width="2" height="7" fill="#FACC15" />
-      <rect x="3" y="8" width="10" height="4" fill="#FACC15" />
-      <rect x="1" y="12" width="14" height="2" fill="#18181B" />
-      <rect x="7" y="9" width="2" height="2" fill="#EF4444" />
-    </svg>
-  );
+interface ClosedCaseInfo {
+  winnerName: string;
+  waktu: string;
+  solvedAt: string;
 }
 
-/* Layar Utama: JEJAK DETEKTIF — Pilihan Kasus (Full-Width) */
+interface LeaderboardEntry {
+  rank: number;
+  playerName: string;
+  avatarName: string;
+  totalSolved: number;
+  totalPoints: number;
+  firstBloods: number;
+  totalTimeSec: number;
+  totalWaktu: string;
+}
+
+/* Layar Utama: JEJAK DETEKTIF — Wave & Ranking */
 export function ArenaDetektifPemain() {
   const [namaPemain, setNamaPemain] = useState("Detektif_Dina");
   const [avatarName, setAvatarName] = useState("Detektif Rambut Ungu");
 
-  // State sesi & pemenang dari server (/api/arena-state)
-  const [activeSession, setActiveSession] = useState<0 | 1 | 2 | 3>(0);
-  const [winners, setWinners] = useState<Record<number, { name: string; waktu: string }>>({});
-  const prevSessionRef = useRef<number | null>(null);
+  // State wave, solves, closedCases & leaderboard dari server
+  const [activeWave, setActiveWave] = useState<1 | 2>(1);
+  const [solves, setSolves] = useState<SolveRecord[]>([]);
+  const [closedCases, setClosedCases] = useState<Record<number, ClosedCaseInfo>>({});
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const prevWaveRef = useRef<number | null>(null);
 
   // Modal investigasi kasus yang sedang dibuka
   const [activeCaseId, setActiveCaseId] = useState<number | null>(null);
@@ -146,6 +61,7 @@ export function ArenaDetektifPemain() {
   const [mouthOpen, setMouthOpen] = useState(false);
   const [amplopTerbuka, setAmplopTerbuka] = useState(false);
   const [kodeInput, setKodeInput] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Modal ganti profil detektif
@@ -169,24 +85,28 @@ export function ArenaDetektifPemain() {
         const res = await fetch("/api/arena-state", { cache: "no-store" });
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as {
-          activeSession?: 0 | 1 | 2 | 3;
-          winners?: Record<number, { name: string; waktu: string }>;
+          activeWave?: 1 | 2;
+          solves?: SolveRecord[];
+          closedCases?: Record<number, ClosedCaseInfo>;
+          leaderboard?: LeaderboardEntry[];
         };
-        const nextSession = data.activeSession ?? 0;
-        if (prevSessionRef.current !== null && prevSessionRef.current !== nextSession) {
+        const nextWave = data.activeWave === 2 ? 2 : 1;
+        if (prevWaveRef.current !== null && prevWaveRef.current !== nextWave) {
           setActiveCaseId(null);
-          if (nextSession > 0) playNotice();
+          playNotice();
         }
-        prevSessionRef.current = nextSession;
-        setActiveSession(nextSession);
-        setWinners(data.winners ?? {});
+        prevWaveRef.current = nextWave;
+        setActiveWave(nextWave);
+        setSolves(data.solves ?? []);
+        setClosedCases(data.closedCases ?? {});
+        setLeaderboard(data.leaderboard ?? []);
       } catch {
         /* abaikan error polling sementara */
       }
     }
 
     void syncState();
-    const timer = window.setInterval(() => void syncState(), 1500);
+    const timer = window.setInterval(() => void syncState(), 1800);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
@@ -215,52 +135,82 @@ export function ArenaDetektifPemain() {
   }
 
   async function kirimKode(c: CaseItem) {
+    if (submitting) return;
     void unlockAudio();
-    if (kodeInput.trim().toLowerCase() === c.jawabanBenar.toLowerCase()) {
-      playSolve(true);
-      try {
-        const res = await fetch("/api/arena-state", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "solve",
-            caseId: c.id,
-            playerName: namaPemain,
-          }),
-        });
-        if (res.ok) {
-          const data = (await res.json()) as {
-            firstBlood?: boolean;
-            state?: { winners?: Record<number, { name: string; waktu: string }> };
-          };
-          const serverWinners = data.state?.winners ?? {};
-          setWinners(serverWinners);
-          const w = serverWinners[c.id];
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/arena-state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "solve",
+          caseId: c.id,
+          playerName: namaPemain,
+          avatarName,
+          flag: kodeInput,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        closed?: boolean;
+        closedNow?: boolean;
+        alreadySolved?: boolean;
+        isFirstBlood?: boolean;
+        points?: number;
+        waktu?: string;
+        message?: string;
+        state?: {
+          activeWave: 1 | 2;
+          solves: SolveRecord[];
+          closedCases: Record<number, ClosedCaseInfo>;
+          leaderboard: LeaderboardEntry[];
+        };
+      };
+
+      if (data.state) {
+        setSolves(data.state.solves);
+        setClosedCases(data.state.closedCases);
+        setLeaderboard(data.state.leaderboard);
+      }
+
+      if (data.ok) {
+        playSolve(Boolean(data.isFirstBlood));
+        if (data.alreadySolved) {
           setFeedback({
             ok: true,
-            text: data.firstBlood
-              ? `JUARA PERTAMA: ${w?.name ?? namaPemain.toUpperCase()}! Menunggu Admin memulai sesi berikutnya.`
-              : `BENAR! Kasus ini sudah lebih dulu dipecahkan oleh ${w?.name ?? "detektif lain"}. Menunggu Admin ganti sesi.`,
+            text: data.message ?? "Kamu sudah memecahkan kasus ini sebelumnya.",
           });
-          return;
+        } else if (data.closedNow) {
+          setFeedback({
+            ok: true,
+            text: `FIRST BLOOD! +${data.points} poin (${data.waktu}). Kasus ini sekarang langsung DITUTUP!`,
+          });
+        } else if (data.isFirstBlood) {
+          setFeedback({
+            ok: true,
+            text: `FIRST BLOOD! +${data.points} poin (${data.waktu}). Peringkatmu naik di Papan Ranking!`,
+          });
+        } else {
+          setFeedback({
+            ok: true,
+            text: `KASUS TERPECAHKAN! +${data.points} poin (${data.waktu}).`,
+          });
         }
-      } catch {
-        /* fallback lokal jika offline */
+      } else {
+        playWrong();
+        setFeedback({
+          ok: false,
+          text: data.message ?? "Kode belum tepat! Coba periksa kembali barang bukti.",
+        });
       }
-      setWinners((prev) => ({
-        ...prev,
-        [c.id]: { name: namaPemain.toUpperCase(), waktu: "01m 28d" },
-      }));
-      setFeedback({
-        ok: true,
-        text: `JUARA PERTAMA: ${namaPemain.toUpperCase()}! Menunggu Admin memulai sesi berikutnya.`,
-      });
-    } else {
+    } catch {
       playWrong();
       setFeedback({
         ok: false,
-        text: "Kode belum tepat! Coba buka dan periksa amplop bukti lagi.",
+        text: "Gagal terhubung ke server. Coba kirim ulang.",
       });
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -273,6 +223,7 @@ export function ArenaDetektifPemain() {
   }
 
   function simpanProfil() {
+    playClick();
     const nextName = draftNama.trim() || "Detektif_Dina";
     setNamaPemain(nextName);
     setAvatarName(draftAvatar);
@@ -282,9 +233,15 @@ export function ArenaDetektifPemain() {
 
   const activeAvatar = AVATARS.find((a) => a.name === avatarName) ?? AVATARS[3];
   const activeCase = CASES.find((c) => c.id === activeCaseId) ?? null;
-  const activeCaseWinner = activeCase ? winners[activeCase.id] : undefined;
+  const activeCaseClosed = activeCase ? closedCases[activeCase.id] : undefined;
+  const normalizedPlayer = namaPemain.trim().toUpperCase();
+  const activeCaseSolvedByMe = activeCase
+    ? solves.some((s) => s.caseId === activeCase.id && s.playerName.toUpperCase() === normalizedPlayer)
+    : false;
   const currentStoryLine = activeCase ? activeCase.briefingPiksel[storyStep] ?? "" : "";
   const isTalking = Boolean(activeCase && !storyDone && typedChars < currentStoryLine.length);
+
+  const visibleCases = CASES.filter((c) => c.wave === activeWave);
 
   useEffect(() => {
     if (!activeCase || storyDone) {
@@ -320,10 +277,9 @@ export function ArenaDetektifPemain() {
   return (
     <div className="min-h-screen w-full bg-[#F4EFE6] text-[#18181B] font-body">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-6 sm:py-8 flex flex-col gap-7">
-        {/* 1. TOP NAVIGATION BAR */}
-        <header className="arcade-box bg-white px-5 py-4 flex flex-col xl:flex-row items-center justify-between gap-4">
-          {/* Kiri: Identitas Biro Detektif */}
-          <div className="flex items-center gap-3.5 flex-wrap justify-center xl:justify-start">
+        {/* 1. NAVBAR SIMPEL */}
+        <header className="arcade-box bg-white px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 bg-[#18181B] rounded-xl flex items-center justify-center shrink-0">
               <svg className="w-7 h-7" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <rect x="3" y="2" width="6" height="2" fill="#FACC15" />
@@ -336,53 +292,15 @@ export function ArenaDetektifPemain() {
               </svg>
             </div>
             <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="font-headline text-sm sm:text-base text-[#18181B] tracking-wide">
-                  JEJAK DETEKTIF
-                </h1>
-                <span className="live-badge-blink font-label text-[9px] px-2.5 py-0.5 border-2 border-[#18181B] rounded-full">
-                  LIVE
-                </span>
-              </div>
+              <h1 className="font-headline text-sm sm:text-base text-[#18181B] tracking-wide">
+                JEJAK DETEKTIF
+              </h1>
               <p className="font-body text-xs font-semibold text-[#52525B] mt-0.5">
                 Biro Investigasi &amp; Teka-Teki Kasus
               </p>
             </div>
           </div>
 
-          {/* Tengah: Papan Mahkota Juara */}
-          <div className="grid grid-cols-3 gap-2.5 w-full xl:w-auto" aria-label="Papan Mahkota Juara">
-            {CASES.map((c) => {
-              const win = winners[c.id];
-              const solved = Boolean(win);
-              return (
-                <div
-                  key={c.id}
-                  id={`hud-kasus-${c.id}`}
-                  className={[
-                    "border-2 border-[#18181B] rounded-xl px-3 py-2 flex items-center gap-2 transition-colors",
-                    solved ? "bg-victory-mint text-[#18181B]" : "bg-[#FAF7F0] text-[#52525B]",
-                  ].join(" ")}
-                >
-                  <CrownIcon active={solved} />
-                  <div className="min-w-0">
-                    <div className="font-label text-[8px] text-[#18181B]">KASUS 0{c.id}</div>
-                    <div
-                      id={`hud-kasus-${c.id}-winner`}
-                      className={[
-                        "text-xs truncate mt-0.5",
-                        solved ? "font-title font-extrabold text-[#18181B]" : "font-body font-semibold text-[#71717A]",
-                      ].join(" ")}
-                    >
-                      {win ? win.name : "Belum Ada Juara"}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Kanan: Kontrol Suara + Profil Detektif 1UP */}
           <div className="flex items-center gap-2.5 flex-wrap justify-center shrink-0">
             <button
               type="button"
@@ -433,9 +351,7 @@ export function ArenaDetektifPemain() {
               <rect x="23" y="12" width="2" height="5" fill="#4B5563" />
               <rect x="11" y="14" width="2" height="3" fill="#090D16" />
               <rect x="19" y="14" width="2" height="3" fill="#090D16" />
-              <rect x="10" y="18" width="12" height="2" fill="#374151" />
-              <rect x="9" y="19" width="3" height="1" fill="#374151" />
-              <rect x="20" y="19" width="3" height="1" fill="#374151" />
+              <rect x="12" y="19" width="8" height="1.5" fill="#78350F" />
               <rect x="6" y="22" width="20" height="10" fill="#B45309" />
               <rect x="13" y="22" width="6" height="10" fill="#FFFFFF" />
               <rect x="15" y="23" width="2" height="7" fill="#EF4444" />
@@ -454,53 +370,51 @@ export function ArenaDetektifPemain() {
                 INSPEKTUR PIKSEL
               </span>
               <span className="font-body text-xs sm:text-sm text-[#52525B] font-bold">
-                Kepala Biro Investigasi
+                {activeWave === 1 ? "Wave 1 • Pemanasan Detektif" : "Wave 2 • Final First Blood"}
               </span>
             </div>
             <p className="font-body text-base sm:text-lg text-[#18181B] leading-relaxed">
-              {activeSession === 0
-                ? "\"Selamat datang, Detektif! Saat ini kita sedang bersiap. Tunggu aba aba dari Admin untuk membuka berkas Kasus 01!\""
-                : `"Sesi ${activeSession} sudah dimulai, Detektif! Fokus pecahkan berkas Kasus 0${activeSession} di bawah ini, dengarkan briefingku, dan jadilah juara pertama!"`}
+              {activeWave === 1
+                ? "\"Selamat datang, Detektif! Wave 1 sudah terbuka. Pecahkan ketiga kasus pemanasan ini secepat mungkin untuk mengumpulkan poin di Papan Ranking!\""
+                : "\"PERHATIAN! Wave 2 (Final) telah dimulai! Tiga kasus terakhir ini memakai aturan First Blood: begitu 1 detektif berhasil memecahkannya, kasus langsung DITUTUP!\""}
             </p>
           </div>
         </section>
 
-        {/* 3. PILIHAN BERKAS KASUS (PER SESI) */}
+        {/* 3. PILIHAN BERKAS KASUS PER WAVE */}
         <section aria-label="Pilihan Berkas Kasus">
           <div className="flex items-end justify-between mb-5 flex-wrap gap-3">
             <div>
               <p className="font-label text-[10px] text-[#EA580C] mb-1.5">MEJA INVESTIGASI</p>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 flex-wrap">
                 <h2 className="font-headline text-lg sm:text-xl text-[#18181B]">
-                  {activeSession === 0 ? "MENUNGGU SESI DIMULAI" : `SESI ${activeSession} AKTIF`}
+                  {activeWave === 1 ? "WAVE 1: KASUS PEMANASAN" : "WAVE 2: FINAL FIRST BLOOD"}
                 </h2>
-                <span className="font-label text-[10px] bg-arcade-yellow text-[#18181B] border-2 border-[#18181B] px-3 py-1 rounded-full">
-                  {activeSession === 0 ? "STANDBY" : `KASUS 0${activeSession}`}
+                <span
+                  className={[
+                    "font-label text-[10px] border-2 border-[#18181B] px-3 py-1 rounded-full",
+                    activeWave === 1 ? "bg-arcade-yellow text-[#18181B]" : "bg-arcade-red text-white",
+                  ].join(" ")}
+                >
+                  {visibleCases.length} BERKAS
                 </span>
               </div>
             </div>
             <span className="font-body text-xs sm:text-sm font-bold bg-white px-4 py-2 border-2 border-[#18181B] rounded-full shadow-[2px_2px_0px_#18181B]">
-              Aturan: 1 Juara Pertama Tercepat per Sesi
+              {activeWave === 1
+                ? "Mode Wave 1: Semua pemain bisa solve & kumpulkan poin"
+                : "Mode Wave 2: First Blood langsung menutup soal!"}
             </span>
           </div>
 
-          {activeSession === 0 ? (
-            <div className="arcade-box bg-white p-8 sm:p-10 text-center flex flex-col items-center gap-4">
-              <span className="font-label text-[10px] bg-clue-butter text-[#18181B] border-2 border-[#18181B] px-4 py-1.5 rounded-full animate-pulse">
-                MENUNGGU ADMIN MEMULAI SESI 1...
-              </span>
-              <h3 className="font-title text-2xl font-extrabold text-[#18181B]">
-                Meja Investigasi Masih Terkunci
-              </h3>
-              <p className="font-body text-sm sm:text-base text-[#52525B] max-w-xl leading-relaxed">
-                Pastikan nama panggilan dan avatarmu sudah siap di pojok kanan atas. Begitu Admin memulai Sesi 1, berkas Kasus 01 akan langsung muncul di layar ini secara otomatis!
-              </p>
-            </div>
-          ) : (
-            <div className="max-w-2xl mx-auto">
-              {CASES.filter((c) => c.id === activeSession).map((c) => {
-              const win = winners[c.id];
-              const isSolved = Boolean(win);
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            {visibleCases.map((c) => {
+              const closedInfo = closedCases[c.id];
+              const solvedByMe = solves.some(
+                (s) => s.caseId === c.id && s.playerName.toUpperCase() === normalizedPlayer
+              );
+              const firstSolver = solves.find((s) => s.caseId === c.id && s.isFirstBlood);
+              const isLocked = Boolean(c.firstBloodCloses && closedInfo);
 
               return (
                 <article
@@ -508,41 +422,47 @@ export function ArenaDetektifPemain() {
                   id={`card-stage-${c.id}`}
                   className={[
                     "arcade-box flex flex-col justify-between",
-                    isSolved
+                    solvedByMe
                       ? "bg-victory-mint text-[#18181B]"
-                      : "bg-white text-[#18181B] arcade-card-interactive",
+                      : isLocked
+                        ? "bg-[#E4E4E7] text-[#3F3F46]"
+                        : "bg-white text-[#18181B] arcade-card-interactive",
                   ].join(" ")}
                 >
-                  {/* Header Dossier Berwarna */}
                   <header className={[c.headerBg, c.headerText, "px-5 py-3.5 border-b-2 border-[#18181B] flex items-center justify-between gap-2"].join(" ")}>
                     <span className="font-label text-[10px] tracking-wide">
                       {c.stage} • {c.kategori}
                     </span>
-                    <span className="font-label text-[11px]">{c.stars}</span>
+                    <span className="font-label text-[10px]">{c.points} PTS</span>
                   </header>
 
-                  {/* Isi Kartu Dossier */}
                   <div className="p-5 sm:p-6 flex-1 flex flex-col gap-4">
-                    {/* Baris Status + File */}
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span
                         className={[
                           "font-label text-[9px] px-2.5 py-1 border-2 border-[#18181B] rounded-full",
-                          isSolved ? "bg-[#18181B] text-arcade-yellow" : "bg-arcade-emerald text-[#18181B]",
+                          isLocked
+                            ? "bg-[#18181B] text-arcade-red"
+                            : solvedByMe
+                              ? "bg-[#18181B] text-arcade-yellow"
+                              : c.firstBloodCloses
+                                ? "bg-arcade-red text-white"
+                                : "bg-arcade-emerald text-[#18181B]",
                         ].join(" ")}
                       >
-                        {isSolved ? "KASUS SELESAI" : "TERBUKA"}
+                        {isLocked
+                          ? "DITUTUP (FIRST BLOOD)"
+                          : solvedByMe
+                            ? "SUDAH DIPECAHKAN"
+                            : c.firstBloodCloses
+                              ? "FIRST BLOOD = CLOSE"
+                              : "TERBUKA"}
                       </span>
                       <span className="font-mono text-xs font-bold text-[#27272A] bg-[#FAF7F0] px-2.5 py-1 border-2 border-[#18181B] rounded-lg flex items-center gap-1.5">
-                        <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <rect x="1" y="3" width="14" height="10" fill="#FACC15" stroke="#18181B" strokeWidth="1.5" />
-                          <path d="M2 4L8 9L14 4" stroke="#18181B" strokeWidth="1.5" />
-                        </svg>
                         {c.fileBukti}
                       </span>
                     </div>
 
-                    {/* Judul & Cerita */}
                     <div className="flex flex-col gap-2">
                       <h3 className="font-title text-xl font-extrabold text-[#18181B] leading-snug">
                         {c.judul}
@@ -552,23 +472,16 @@ export function ArenaDetektifPemain() {
                       </p>
                     </div>
 
-                    {/* Info Petunjuk / Juara */}
-                    {isSolved && win ? (
+                    {isLocked && closedInfo ? (
                       <div className="mt-auto bg-arcade-yellow text-[#18181B] border-2 border-[#18181B] rounded-xl px-4 py-3 text-center shadow-[3px_3px_0px_#18181B]">
-                        <div className="font-label text-[10px]">JUARA PERTAMA: {win.name}</div>
-                        <div className="font-mono text-xs font-bold mt-1">Waktu: {win.waktu}</div>
+                        <div className="font-label text-[10px]">FIRST BLOOD: {closedInfo.winnerName}</div>
+                        <div className="font-mono text-xs font-bold mt-1">Waktu: {closedInfo.waktu}</div>
                       </div>
                     ) : (
                       <div className="mt-auto pt-2 border-t-2 border-dashed border-[#E4E4E7] flex items-center justify-between gap-2">
-                        {c.clue ? (
-                          <span className="font-body text-xs font-bold bg-clue-butter text-[#18181B] border-2 border-dashed border-[#18181B] px-3 py-1 rounded-lg">
-                            Petunjuk Tersedia
-                          </span>
-                        ) : (
-                          <span className="font-body text-xs font-semibold bg-[#F4F4F5] text-[#52525B] border-2 border-[#D4D4D8] px-3 py-1 rounded-lg">
-                            Tanpa Petunjuk
-                          </span>
-                        )}
+                        <span className="font-body text-xs font-bold bg-clue-butter text-[#18181B] border-2 border-dashed border-[#18181B] px-3 py-1 rounded-lg">
+                          {firstSolver ? `FB: ${firstSolver.playerName}` : c.stars}
+                        </span>
                         <span className="font-mono text-[11px] font-bold text-[#71717A]">
                           KODE: CTF&#123;...&#125;
                         </span>
@@ -576,15 +489,14 @@ export function ArenaDetektifPemain() {
                     )}
                   </div>
 
-                  {/* Tombol Aksi */}
                   <footer className="p-5 sm:p-6 pt-0">
-                    {isSolved ? (
+                    {isLocked ? (
                       <button
                         type="button"
                         disabled
                         className="arcade-btn-3d w-full bg-surface-muted text-on-surface-muted py-3 font-label text-xs cursor-not-allowed"
                       >
-                        KASUS SELESAI • MENUNGGU ADMIN GANTI SESI
+                        KASUS DITUTUP
                       </button>
                     ) : (
                       <button
@@ -592,13 +504,109 @@ export function ArenaDetektifPemain() {
                         onClick={() => bukaKasus(c)}
                         className="arcade-btn-3d w-full bg-[#18181B] text-arcade-yellow py-3.5 font-label text-[11px] cursor-pointer hover:bg-[#27272A]"
                       >
-                        BUKA BERKAS KASUS →
+                        {solvedByMe ? "LIHAT ULANG BERKAS →" : "BUKA BERKAS KASUS →"}
                       </button>
                     )}
                   </footer>
                 </article>
               );
             })}
+          </div>
+        </section>
+
+        {/* 4. DASHBOARD RANKING DETEKTIF */}
+        <section aria-label="Papan Ranking Detektif" className="arcade-box bg-white p-5 sm:p-6 flex flex-col gap-4">
+          <div className="flex items-center justify-between flex-wrap gap-3 border-b-2 border-[#18181B] pb-3">
+            <div>
+              <p className="font-label text-[10px] text-[#059669] mb-1">KLASEMEN LANGSUNG</p>
+              <h2 className="font-headline text-base sm:text-lg text-[#18181B]">
+                PAPAN RANKING DETEKTIF
+              </h2>
+            </div>
+            <span className="font-body text-xs font-bold text-[#52525B] bg-[#FAF7F0] px-3 py-1.5 border-2 border-[#18181B] rounded-full">
+              Urutan: Poin Terbanyak &amp; Waktu Tercepat
+            </span>
+          </div>
+
+          {leaderboard.length === 0 ? (
+            <div className="bg-[#FAF7F0] border-2 border-dashed border-[#D4D4D8] rounded-xl p-6 text-center font-body text-sm font-semibold text-[#71717A]">
+              Belum ada detektif yang memecahkan kasus. Jadilah yang pertama memuncaki papan ranking!
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b-2 border-[#18181B] font-label text-[9px] text-[#52525B]">
+                    <th className="py-2.5 px-3">RANK</th>
+                    <th className="py-2.5 px-3">DETEKTIF</th>
+                    <th className="py-2.5 px-3">KASUS</th>
+                    <th className="py-2.5 px-3">FIRST BLOOD</th>
+                    <th className="py-2.5 px-3">TOTAL WAKTU</th>
+                    <th className="py-2.5 px-3 text-right">POIN</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leaderboard.map((row) => {
+                    const isMe = row.playerName === normalizedPlayer;
+                    const av = AVATARS.find((a) => a.name === row.avatarName) ?? AVATARS[3];
+                    return (
+                      <tr
+                        key={row.playerName}
+                        className={[
+                          "border-b border-[#E4E4E7] font-body text-sm",
+                          isMe ? "bg-[#FFFBEB] font-extrabold" : "bg-white",
+                        ].join(" ")}
+                      >
+                        <td className="py-3 px-3">
+                          <span
+                            className={[
+                              "font-label text-[10px] px-2.5 py-1 border-2 border-[#18181B] rounded-md inline-block",
+                              row.rank === 1
+                                ? "bg-arcade-yellow text-[#18181B]"
+                                : row.rank === 2
+                                  ? "bg-[#E4E4E7] text-[#18181B]"
+                                  : row.rank === 3
+                                    ? "bg-[#FFEDD5] text-[#18181B]"
+                                    : "bg-white text-[#52525B]",
+                            ].join(" ")}
+                          >
+                            #{row.rank}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-2.5">
+                            <svg className="w-7 h-7 border-2 border-[#18181B] rounded-md bg-white shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                              {av.svg}
+                            </svg>
+                            <span className="font-title font-extrabold text-[#18181B]">
+                              {row.playerName}
+                              {isMe && (
+                                <span className="ml-2 font-label text-[8px] bg-[#18181B] text-arcade-yellow px-1.5 py-0.5 rounded">
+                                  KAMU
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 font-mono font-bold">{row.totalSolved} / {CASES.length}</td>
+                        <td className="py-3 px-3">
+                          {row.firstBloods > 0 ? (
+                            <span className="font-label text-[9px] bg-arcade-red text-white px-2 py-0.5 rounded-full">
+                              {row.firstBloods} FB
+                            </span>
+                          ) : (
+                            <span className="font-mono text-xs text-[#71717A]">0</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 font-mono font-bold text-[#059669]">{row.totalWaktu}</td>
+                        <td className="py-3 px-3 text-right font-headline text-sm text-[#18181B]">
+                          {row.totalPoints}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </section>
@@ -616,7 +624,7 @@ export function ArenaDetektifPemain() {
             <header className={[activeCase.headerBg, activeCase.headerText, "border-b-3 border-[#18181B] px-6 py-4 flex items-center justify-between gap-3"].join(" ")}>
               <div>
                 <div className="font-label text-[10px] opacity-90">
-                  {activeCase.stage} • {activeCase.kategori} • {activeCase.stars}
+                  {activeCase.stage} • {activeCase.kategori} • {activeCase.points} PTS
                 </div>
                 <h2 className="font-title text-lg sm:text-xl font-extrabold mt-1">
                   {activeCase.judul}
@@ -837,19 +845,27 @@ export function ArenaDetektifPemain() {
                   value={kodeInput}
                   onChange={(e) => setKodeInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !activeCaseWinner) kirimKode(activeCase);
+                    if (e.key === "Enter" && !activeCaseClosed && !activeCaseSolvedByMe) {
+                      void kirimKode(activeCase);
+                    }
                   }}
-                  disabled={Boolean(activeCaseWinner)}
+                  disabled={Boolean(activeCaseClosed) || activeCaseSolvedByMe || submitting}
                   placeholder="Ketik kode rahasia, misal: CTF{...}"
                   className="w-full font-mono text-sm bg-white text-[#18181B] border-2 border-[#18181B] px-4 py-3 focus:outline-none focus:border-stage-purple disabled:bg-surface-muted"
                 />
                 <button
                   type="button"
-                  disabled={Boolean(activeCaseWinner)}
-                  onClick={() => kirimKode(activeCase)}
+                  disabled={Boolean(activeCaseClosed) || activeCaseSolvedByMe || submitting}
+                  onClick={() => void kirimKode(activeCase)}
                   className="arcade-btn-3d w-full bg-stage-purple text-white py-3.5 font-label text-xs cursor-pointer hover:bg-arcade-violet disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {activeCaseWinner ? "KASUS SELESAI" : "KIRIM KODE RAHASIA"}
+                  {activeCaseClosed
+                    ? `DITUTUP (FIRST BLOOD: ${activeCaseClosed.winnerName})`
+                    : activeCaseSolvedByMe
+                      ? "SUDAH KAMU PECAHKAN"
+                      : submitting
+                        ? "MEMERIKSA..."
+                        : "KIRIM KODE RAHASIA"}
                 </button>
               </div>
             </div>

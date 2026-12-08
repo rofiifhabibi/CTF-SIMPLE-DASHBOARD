@@ -1,77 +1,57 @@
 import { useEffect, useRef, useState } from "react";
+import { CASES } from "./cases-data";
 
-interface KasusAdmin {
-  id: number;
-  stageLabel: string;
-  judul: string;
-  cerita: string;
-  kodeRahasia: string;
-  fileBukti: string;
-  selesai: boolean;
-  pemenang?: string;
-  waktu?: string;
-  clueOn: boolean;
+interface SolveRecord {
+  caseId: number;
+  playerName: string;
+  avatarName: string;
+  solvedAt: string;
+  elapsedSec: number;
+  waktu: string;
+  points: number;
+  isFirstBlood: boolean;
 }
 
-const INITIAL_KASUS: KasusAdmin[] = [
-  {
-    id: 1,
-    stageLabel: "Kasus 01",
-    judul: "Jejak Sang Buronan",
-    cerita: "Pelaku mengunggah satu foto jalanan sebelum menghilang. Lacak lokasi dan rahasia di dalam berkas fotonya.",
-    kodeRahasia: "CTF{braga_jam_1603}",
-    fileBukti: "jejak_buronan.jpg",
-    selesai: false,
-    clueOn: true,
-  },
-  {
-    id: 2,
-    stageLabel: "Kasus 02",
-    judul: "Alibi di Tengah Malam",
-    cerita: "Ruang arsip lantai 3 dibobol dini hari. Cocokkan alibi karyawan dengan catatan akses pintu dan log Wi-Fi.",
-    kodeRahasia: "CTF{dito_0215}",
-    fileBukti: "log_keamanan.txt",
-    selesai: false,
-    clueOn: true,
-  },
-  {
-    id: 3,
-    stageLabel: "Kasus 03",
-    judul: "Halaman yang Disembunyikan",
-    cerita: "Portal internal organisasi terlihat error. Periksa bagian di balik tampilan layar browser.",
-    kodeRahasia: "CTF{kode_web_404}",
-    fileBukti: "portal_rahasia.html",
-    selesai: false,
-    clueOn: true,
-  },
-];
+interface ClosedCaseInfo {
+  winnerName: string;
+  waktu: string;
+  solvedAt: string;
+}
 
-/* Layar Admin: JEJAK DETEKTIF — Ruang Kontrol Admin */
+interface LeaderboardEntry {
+  rank: number;
+  playerName: string;
+  avatarName: string;
+  totalSolved: number;
+  totalPoints: number;
+  firstBloods: number;
+  totalWaktu: string;
+}
+
+/* Layar Admin: JEJAK DETEKTIF — Ruang Kontrol Admin (Dengan Password) */
 export function RuangKontrolAdmin() {
+  const [authChecking, setAuthChecking] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [passwordInput, setPasswordInput] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
+
   const [sirineAktif, setSirineAktif] = useState(true);
   const [bannerPemenang, setBannerPemenang] = useState(false);
   const [latestWinnerName, setLatestWinnerName] = useState<string | null>(null);
-  const [activeSession, setActiveSession] = useState<0 | 1 | 2 | 3>(0);
-  const [winners, setWinners] = useState<Record<number, { name: string; waktu: string }>>({});
-  const [daftarKasus, setDaftarKasus] = useState<KasusAdmin[]>(INITIAL_KASUS);
+  const [activeWave, setActiveWave] = useState<1 | 2>(1);
+  const [solves, setSolves] = useState<SolveRecord[]>([]);
+  const [closedCases, setClosedCases] = useState<Record<number, ClosedCaseInfo>>({});
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [infoStatus, setInfoStatus] = useState<string | null>(null);
-  const prevWinnerCountRef = useRef<number | null>(null);
-
-  // Modal states
-  const [editKasus, setEditKasus] = useState<KasusAdmin | null>(null);
-  const [fileKasus, setFileKasus] = useState<KasusAdmin | null>(null);
-  const [buatBaruOpen, setBuatBaruOpen] = useState(false);
-
-  // Form states
-  const [formJudul, setFormJudul] = useState("");
-  const [formCerita, setFormCerita] = useState("");
-  const [formKode, setFormKode] = useState("");
-  const [formFile, setFormFile] = useState("");
+  const prevSolveCountRef = useRef<number | null>(null);
 
   function bunyikanSirine() {
     if (!sirineAktif) return;
     try {
-      const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AC) return;
       const ctx = new AC();
       const osc = ctx.createOscillator();
@@ -90,181 +70,208 @@ export function RuangKontrolAdmin() {
     }
   }
 
-  function simulasiPemenang() {
-    bunyikanSirine();
-    setBannerPemenang(true);
-  }
-
-  function toggleSirine() {
-    setSirineAktif((v) => !v);
-  }
-
-  function tutupNotifikasi() {
-    setBannerPemenang(false);
-  }
-
-  function toggleClue(id: number) {
-    setDaftarKasus((prev) =>
-      prev.map((k) => (k.id === id ? { ...k, clueOn: !k.clueOn } : k))
-    );
-  }
-
-  function bukaEditCerita(k: KasusAdmin) {
-    setEditKasus(k);
-    setFormJudul(k.judul);
-    setFormCerita(k.cerita);
-    setFormKode(k.kodeRahasia);
-  }
-
-  function simpanEditCerita() {
-    if (!editKasus) return;
-    setDaftarKasus((prev) =>
-      prev.map((k) =>
-        k.id === editKasus.id
-          ? {
-              ...k,
-              judul: formJudul.trim() || k.judul,
-              cerita: formCerita.trim() || k.cerita,
-              kodeRahasia: formKode.trim() || k.kodeRahasia,
-            }
-          : k
-      )
-    );
-    setInfoStatus(`Cerita & kode untuk ${editKasus.stageLabel} berhasil diperbarui.`);
-    setEditKasus(null);
-  }
-
-  function bukaGantiFile(k: KasusAdmin) {
-    setFileKasus(k);
-    setFormFile(k.fileBukti);
-  }
-
-  function simpanGantiFile() {
-    if (!fileKasus) return;
-    setDaftarKasus((prev) =>
-      prev.map((k) =>
-        k.id === fileKasus.id
-          ? { ...k, fileBukti: formFile.trim() || k.fileBukti }
-          : k
-      )
-    );
-    setInfoStatus(`File amplop bukti untuk ${fileKasus.stageLabel} berhasil diganti.`);
-    setFileKasus(null);
-  }
-
-  function bukaBuatKasus() {
-    setFormJudul("");
-    setFormCerita("");
-    setFormKode("");
-    setFormFile("");
-    setBuatBaruOpen(true);
-  }
-
-  function simpanKasusBaru() {
-    const nextNum = daftarKasus.length + 1;
-    const stageStr = `Stage ${String(nextNum).padStart(2, "0")}`;
-    const baru: KasusAdmin = {
-      id: Date.now(),
-      stageLabel: stageStr,
-      judul: formJudul.trim() || `Misteri Kasus #${nextNum}`,
-      cerita: formCerita.trim() || "Periksa amplop bukti dan temukan kode rahasianya!",
-      kodeRahasia: formKode.trim() || `CTF{MISTERI_0${nextNum}}`,
-      fileBukti: formFile.trim() || `bukti_stage_${nextNum}.txt`,
-      selesai: false,
-      clueOn: false,
+  useEffect(() => {
+    let cancelled = false;
+    async function checkAuth() {
+      try {
+        const res = await fetch("/api/admin/me", { cache: "no-store" });
+        if (res.ok && !cancelled) {
+          const data = (await res.json()) as { authenticated?: boolean };
+          setIsAdmin(Boolean(data.authenticated));
+        }
+      } catch {
+        /* ignore */
+      } finally {
+        if (!cancelled) setAuthChecking(false);
+      }
+    }
+    void checkAuth();
+    return () => {
+      cancelled = true;
     };
-    setDaftarKasus((prev) => [...prev, baru]);
-    setInfoStatus(`${stageStr} berhasil ditambahkan.`);
-    setBuatBaruOpen(false);
-  }
+  }, []);
 
   useEffect(() => {
+    if (!isAdmin) return;
     let cancelled = false;
     async function pollState() {
       try {
         const res = await fetch("/api/arena-state", { cache: "no-store" });
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as {
-          activeSession?: 0 | 1 | 2 | 3;
-          winners?: Record<number, { name: string; waktu: string }>;
+          activeWave?: 1 | 2;
+          solves?: SolveRecord[];
+          closedCases?: Record<number, ClosedCaseInfo>;
+          leaderboard?: LeaderboardEntry[];
         };
-        const nextWinners = data.winners ?? {};
-        const count = Object.keys(nextWinners).length;
-        if (prevWinnerCountRef.current !== null && count > prevWinnerCountRef.current) {
-          const newest = nextWinners[data.activeSession ?? 1] ?? Object.values(nextWinners).at(-1);
-          if (newest) setLatestWinnerName(newest.name);
+        const nextSolves = data.solves ?? [];
+        if (prevSolveCountRef.current !== null && nextSolves.length > prevSolveCountRef.current) {
+          const newest = nextSolves[nextSolves.length - 1];
+          if (newest) setLatestWinnerName(`${newest.playerName} (Kasus 0${newest.caseId})`);
           bunyikanSirine();
           setBannerPemenang(true);
         }
-        prevWinnerCountRef.current = count;
-        setActiveSession(data.activeSession ?? 0);
-        setWinners(nextWinners);
-        setDaftarKasus((prev) =>
-          prev.map((k) => {
-            const w = nextWinners[k.id];
-            return w
-              ? { ...k, selesai: true, pemenang: w.name, waktu: w.waktu }
-              : { ...k, selesai: false, pemenang: undefined, waktu: undefined };
-          })
-        );
+        prevSolveCountRef.current = nextSolves.length;
+        setActiveWave(data.activeWave === 2 ? 2 : 1);
+        setSolves(nextSolves);
+        setClosedCases(data.closedCases ?? {});
+        setLeaderboard(data.leaderboard ?? []);
       } catch {
         /* abaikan error polling sementara */
       }
     }
 
     void pollState();
-    const timer = window.setInterval(() => void pollState(), 1500);
+    const timer = window.setInterval(() => void pollState(), 1800);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [sirineAktif]);
+  }, [isAdmin, sirineAktif]);
 
-  async function pilihSesi(session: 0 | 1 | 2 | 3) {
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    if (loginBusy) return;
+    setLoginBusy(true);
+    setLoginError("");
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secret: passwordInput }),
+      });
+      if (res.ok) {
+        setIsAdmin(true);
+        setPasswordInput("");
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setLoginError(err.error ?? "Password admin salah.");
+      }
+    } catch {
+      setLoginError("Gagal terhubung ke server.");
+    } finally {
+      setLoginBusy(false);
+    }
+  }
+
+  async function handleLogout() {
+    await fetch("/api/admin/logout", { method: "POST" }).catch(() => {});
+    setIsAdmin(false);
+  }
+
+  async function pilihWave(wave: 1 | 2) {
     try {
       const res = await fetch("/api/arena-state", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "set_session", session }),
+        body: JSON.stringify({ action: "set_wave", wave }),
       });
+      if (res.status === 401) {
+        setIsAdmin(false);
+        return;
+      }
       if (res.ok) {
-        setActiveSession(session);
+        setActiveWave(wave);
         setBannerPemenang(false);
         setInfoStatus(
-          session === 0
-            ? "Sesi ditutup (mode Standby). Pemain menunggu Sesi 1."
-            : `Sesi ${session} (Kasus 0${session}) sekarang AKTIF untuk semua pemain!`
+          wave === 1
+            ? "Wave 1 (Pemanasan) aktif! Semua pemain melihat Kasus 01–03."
+            : "Wave 2 (Final First Blood) aktif! Kasus 04–06 langsung ditutup begitu ada 1 pemenang."
         );
       }
     } catch {
-      setInfoStatus("Gagal mengubah sesi. Pastikan server berjalan.");
+      setInfoStatus("Gagal mengubah wave. Pastikan server berjalan.");
     }
   }
 
   async function resetGame() {
     try {
-      await fetch("/api/arena-state", {
+      const res = await fetch("/api/arena-state", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "reset_all" }),
       });
+      if (res.status === 401) {
+        setIsAdmin(false);
+        return;
+      }
+      if (res.ok) {
+        setActiveWave(1);
+        setSolves([]);
+        setClosedCases({});
+        setLeaderboard([]);
+        setBannerPemenang(false);
+        setLatestWinnerName(null);
+        prevSolveCountRef.current = 0;
+        setInfoStatus("Semua wave, ranking, dan status First Blood berhasil direset!");
+      }
     } catch {
-      /* ignore */
+      setInfoStatus("Gagal mereset game.");
     }
-    setActiveSession(0);
-    setWinners({});
-    setDaftarKasus(INITIAL_KASUS);
-    setBannerPemenang(false);
-    setLatestWinnerName(null);
-    setInfoStatus("Semua sesi & pemenang berhasil direset ke Standby (Sesi 0)!");
   }
 
-  const btnSirine = sirineAktif
-    ? "bg-arcade-emerald text-on-arcade-emerald"
-    : "bg-surface-muted text-on-surface-muted";
-  const clueCls = (on: boolean) =>
-    on ? "bg-arcade-yellow text-on-arcade-yellow" : "bg-surface-muted text-on-surface-muted";
-  const clueLabel = (on: boolean) => `Tampilkan Petunjuk (Clue): ${on ? "ON" : "OFF"}`;
+  if (authChecking) {
+    return (
+      <div className="min-h-screen w-full bg-[#F4EFE6] flex items-center justify-center p-6 font-body">
+        <div className="arcade-box bg-white px-8 py-6 font-label text-xs">
+          MEMERIKSA AKSES ADMIN...
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen w-full bg-[#F4EFE6] text-[#18181B] flex items-center justify-center p-4 font-body">
+        <form
+          onSubmit={handleLogin}
+          className="arcade-modal bg-white max-w-md w-full p-6 sm:p-8 flex flex-col gap-5"
+        >
+          <div className="flex items-center gap-3 border-b-2 border-[#18181B] pb-4">
+            <div className="w-10 h-10 bg-[#18181B] rounded-lg flex items-center justify-center shrink-0">
+              <svg className="w-6 h-6" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="5" y="2" width="6" height="4" stroke="#FACC15" strokeWidth="2" />
+                <rect x="3" y="6" width="10" height="8" fill="#FACC15" />
+                <rect x="7" y="9" width="2" height="3" fill="#18181B" />
+              </svg>
+            </div>
+            <div>
+              <h1 className="font-headline text-sm text-[#18181B]">RUANG KONTROL ADMIN</h1>
+              <p className="font-body text-xs font-semibold text-[#52525B]">
+                Masukkan password admin (`ADMIN_SECRET`) untuk masuk
+              </p>
+            </div>
+          </div>
+
+          {loginError && (
+            <div className="bg-arcade-red text-white border-2 border-[#18181B] px-4 py-2.5 rounded-lg font-body text-sm font-bold">
+              {loginError}
+            </div>
+          )}
+
+          <label className="flex flex-col gap-2">
+            <span className="font-title text-sm font-extrabold">Password Admin</span>
+            <input
+              type="password"
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              placeholder="Masukkan password admin..."
+              autoFocus
+              className="w-full font-mono text-sm bg-white border-2 border-[#18181B] px-4 py-3 focus:outline-none focus:border-stage-purple"
+            />
+          </label>
+
+          <button
+            type="submit"
+            disabled={loginBusy}
+            className="arcade-btn-3d w-full bg-[#18181B] text-arcade-yellow py-3.5 font-label text-xs cursor-pointer disabled:opacity-60"
+          >
+            {loginBusy ? "MEMVERIFIKASI..." : "MASUK KE RUANG KONTROL →"}
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-[#F4EFE6] text-[#18181B] font-body relative">
@@ -277,267 +284,184 @@ export function RuangKontrolAdmin() {
               <rect x="4" y="4" width="8" height="8" fill="#090D16" />
               <rect x="6" y="6" width="4" height="4" fill="#EF4444" />
             </svg>
-            <h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-[#18181B]">RUANG KONTROL DETEKTIF (ADMIN)</h1>
+            <h1 className="font-headline text-headline-md text-[#18181B]">
+              RUANG KONTROL DETEKTIF (ADMIN)
+            </h1>
           </div>
-          <span id="badge-kasus-aktif" data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald px-gutter-md py-gutter-sm border-2 border-[#18181B] rounded-full">
-            {daftarKasus.length} KASUS AKTIF
-          </span>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="font-label text-[10px] bg-arcade-emerald text-[#18181B] px-3 py-1.5 border-2 border-[#18181B] rounded-full">
+              WAVE {activeWave} AKTIF
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="arcade-btn-3d bg-arcade-red text-white px-3 py-1.5 font-label text-[9px] cursor-pointer"
+            >
+              LOGOUT
+            </button>
+          </div>
         </header>
 
         <main className="flex flex-col gap-6 sm:gap-8">
-          {/* 1B. KONTROL SESI LIVE */}
-          <section aria-label="Kontrol Sesi Live" className="arcade-box bg-[#FFFBEB] text-[#18181B] p-gutter-lg flex flex-col gap-4 border-l-8 border-l-[#059669]">
+          {/* 2. KONTROL WAVE LIVE */}
+          <section aria-label="Kontrol Wave Live" className="arcade-box bg-[#FFFBEB] text-[#18181B] p-6 flex flex-col gap-4 border-l-8 border-l-[#059669]">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
               <div>
-                <h2 className="font-title text-title-lg text-[#18181B]">Kontrol Sesi Live (Sinkron ke Layar Pemain)</h2>
+                <h2 className="font-title text-lg font-extrabold text-[#18181B]">
+                  Kontrol Wave Live
+                </h2>
                 <p className="font-body text-sm font-bold text-[#52525B] mt-1">
-                  {activeSession === 0
-                    ? "Status saat ini: STANDBY — Semua pemain sedang menunggu Anda memulai Sesi 1."
-                    : `Status saat ini: SESI ${activeSession} AKTIF (Kasus 0${activeSession})${
-                        winners[activeSession]
-                          ? ` • SUDAH DIPECAHKAN OLEH ${winners[activeSession].name} (${winners[activeSession].waktu})!`
-                          : " • Menunggu pemenang pertama..."
-                      }`}
+                  Wave 1 langsung tampil saat awal (mode pemanasan). Pindah ke Wave 2 untuk 3 soal terakhir mode First Blood (langsung tutup setelah 1 pemenang).
                 </p>
               </div>
-              <span
-                className={[
-                  "font-label text-[10px] px-3 py-1.5 border-2 border-[#18181B] rounded-full shrink-0",
-                  activeSession === 0 ? "bg-clue-butter text-[#18181B]" : "bg-arcade-emerald text-[#18181B]",
-                ].join(" ")}
-              >
-                {activeSession === 0 ? "STANDBY (SESI 0)" : `SESI ${activeSession} LIVE`}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {([1, 2, 3] as const).map((s) => {
-                const isCurrent = activeSession === s;
-                const solved = Boolean(winners[s]);
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => void pilihSesi(s)}
-                    className={[
-                      "arcade-btn-3d px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center gap-1",
-                      isCurrent
-                        ? "bg-[#18181B] text-arcade-yellow"
-                        : solved
-                          ? "bg-victory-mint text-[#18181B]"
-                          : "bg-white text-[#18181B] hover:bg-[#FAF7F0]",
-                    ].join(" ")}
-                  >
-                    <span>{isCurrent ? `● SESI ${s} AKTIF` : `MULAI SESI ${s}`}</span>
-                    <span className="font-body text-[11px] font-bold opacity-85">
-                      Kasus 0{s}{solved ? ` (${winners[s].name})` : ""}
-                    </span>
-                  </button>
-                );
-              })}
               <button
                 type="button"
-                onClick={() => void pilihSesi(0)}
+                onClick={() => setSirineAktif((v) => !v)}
                 className={[
-                  "arcade-btn-3d px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center gap-1",
-                  activeSession === 0 ? "bg-[#18181B] text-arcade-yellow" : "bg-surface-muted text-[#18181B]",
+                  "arcade-btn-3d px-4 py-2 font-label text-[10px] cursor-pointer shrink-0",
+                  sirineAktif ? "bg-arcade-emerald text-[#18181B]" : "bg-surface-muted text-on-surface-muted",
                 ].join(" ")}
               >
-                <span>TUTUP SESI (STANDBY)</span>
-                <span className="font-body text-[11px] font-bold opacity-85">Kunci layar pemain</span>
-              </button>
-            </div>
-          </section>
-
-          {/* 2. PANEL SIRINE & KONTROL UTAMA */}
-          <section aria-label="Panel Sirine dan Kontrol Utama" className="arcade-box bg-surface text-on-surface p-gutter-lg flex flex-col gap-gutter-lg">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md border-b-4 border-pixel-ink pb-gutter-lg">
-              <div className="flex flex-col gap-gutter-xs">
-                <h2 data-design-text-token="title-lg" className="font-title text-title-lg text-pixel-ink">Panel Sirine &amp; Kontrol Utama</h2>
-                <p data-design-text-token="body-md" className="font-body text-body-md text-on-surface-muted font-bold">
-                  Suara sirine keras hanya berbunyi di layar Admin ini setiap kali ada pemenang baru.
-                </p>
-              </div>
-              <button id="btn-toggle-sirine" type="button" onClick={toggleSirine} className={["arcade-btn-3d px-gutter-lg py-gutter-md font-label text-label-sm flex items-center gap-gutter-sm cursor-pointer shrink-0", btnSirine].join(" ")}>
-                <span className="w-4 h-4 bg-pixel-ink inline-block" />
-                <span id="label-sirine" data-design-text-token="label-sm">SIRINE KEMENANGAN: {sirineAktif ? "ON" : "OFF"}</span>
+                SIRINE: {sirineAktif ? "ON" : "OFF"}
               </button>
             </div>
 
             {infoStatus && (
-              <div className="bg-clue-butter text-on-clue-butter border-4 border-pixel-ink px-gutter-md py-gutter-sm font-body text-body-md font-bold flex items-center justify-between gap-gutter-md">
+              <div className="bg-clue-butter text-[#18181B] border-2 border-[#18181B] rounded-lg px-4 py-2.5 font-body text-sm font-bold flex items-center justify-between gap-3">
                 <span>{infoStatus}</span>
-                <button type="button" onClick={() => setInfoStatus(null)} className="font-label text-label-sm px-gutter-xs cursor-pointer">X</button>
+                <button type="button" onClick={() => setInfoStatus(null)} className="font-label text-xs cursor-pointer">X</button>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-              <button type="button" onClick={bunyikanSirine} className="arcade-btn-3d bg-arcade-yellow text-on-arcade-yellow px-gutter-md py-gutter-md font-label text-label-sm cursor-pointer">
-                <span data-design-text-token="label-sm">TES SUARA SIRINE</span>
-              </button>
-              <button type="button" onClick={simulasiPemenang} className="arcade-btn-3d bg-arcade-blue text-on-arcade-blue px-gutter-md py-gutter-md font-label text-label-sm cursor-pointer">
-                <span data-design-text-token="label-sm">SIMULASI PEMENANG</span>
-              </button>
-              <button type="button" onClick={bukaBuatKasus} className="arcade-btn-3d bg-arcade-violet text-on-arcade-violet px-gutter-md py-gutter-md font-label text-label-sm cursor-pointer">
-                <span data-design-text-token="label-sm">+ BUAT KASUS BARU</span>
-              </button>
-              <button type="button" onClick={resetGame} className="arcade-btn-3d bg-arcade-red text-on-arcade-red px-gutter-md py-gutter-md font-label text-label-sm cursor-pointer">
-                <span data-design-text-token="label-sm">ULANGI GAME (RESET)</span>
-              </button>
-            </div>
-          </section>
-
-          {/* 3. BANNER NOTIFIKASI KEMENANGAN LAYAR PENUH */}
-          <section id="banner-pemenang" aria-label="Preview Banner Notifikasi Kemenangan" className={["arcade-box bg-slate-900 p-gutter-xl flex items-center justify-center", bannerPemenang ? "" : "hidden"].join(" ").trim()}>
-            <div role="alertdialog" aria-labelledby="banner-title" className="arcade-box bg-arcade-yellow text-on-arcade-yellow max-w-xl w-full p-gutter-xl flex flex-col items-center text-center gap-gutter-lg">
-              <div className="bg-pixel-ink text-arcade-yellow px-gutter-md py-gutter-sm border-2 border-surface rounded-full">
-                <span id="banner-title" data-design-text-token="headline-md" className="font-headline text-headline-md">
-                  {latestWinnerName ? `JUARA BARU: ${latestWinnerName}!` : "STAGE CLEAR! JUARA BARU!"}
-                </span>
-              </div>
-              <svg className="w-28 h-28" viewBox="0 0 16 16" fill="none" aria-label="Mahkota Emas Juara">
-                <rect x="1" y="4" width="2" height="8" fill="#FFFFFF" stroke="#090D16" strokeWidth="1" />
-                <rect x="7" y="2" width="2" height="10" fill="#FFFFFF" stroke="#090D16" strokeWidth="1" />
-                <rect x="13" y="4" width="2" height="8" fill="#FFFFFF" stroke="#090D16" strokeWidth="1" />
-                <rect x="2" y="7" width="12" height="5" fill="#FACC15" stroke="#090D16" strokeWidth="1" />
-                <rect x="1" y="12" width="14" height="3" fill="#090D16" />
-                <rect x="4" y="9" width="2" height="2" fill="#EF4444" />
-                <rect x="7" y="9" width="2" height="2" fill="#3B82F6" />
-                <rect x="10" y="9" width="2" height="2" fill="#10B981" />
-              </svg>
-              <div className="bg-surface text-on-surface border-4 border-pixel-ink p-gutter-lg w-full flex flex-col gap-gutter-xs">
-                <span data-design-text-token="label-sm" className="font-label text-label-sm text-stage-purple">DETEKTIF_DINA</span>
-                <h3 data-design-text-token="title-lg" className="font-title text-title-lg text-pixel-ink">Pesan Rahasia di Kafe</h3>
-                <p data-design-text-token="mono-md" className="font-mono text-mono-md text-on-surface-muted">Waktu Penyelesaian: 03m 42d</p>
-              </div>
-              <button type="button" onClick={tutupNotifikasi} className="arcade-btn-3d bg-pixel-ink text-arcade-yellow px-gutter-xl py-gutter-md font-label text-label-lg cursor-pointer">
-                <span data-design-text-token="label-lg">TUTUP NOTIFIKASI</span>
-              </button>
-            </div>
-          </section>
-
-          {/* 4. DAFTAR PENGATURAN MISI & KASUS */}
-          <section aria-label="Daftar Pengaturan Misi dan Kasus" className="flex flex-col gap-gutter-md">
-            <h2 data-design-text-token="headline-md" className="font-headline text-headline-md text-pixel-ink">ATUR MISI &amp; KASUS</h2>
-
-            {daftarKasus.map((k) => (
-              <article
-                key={k.id}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button
+                type="button"
+                onClick={() => void pilihWave(1)}
                 className={[
-                  "arcade-box p-gutter-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-gutter-md",
-                  k.selesai ? "bg-victory-mint text-on-victory-mint" : "bg-surface text-on-surface",
+                  "arcade-btn-3d px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center gap-1",
+                  activeWave === 1 ? "bg-[#18181B] text-arcade-yellow" : "bg-white text-[#18181B]",
                 ].join(" ")}
               >
-                <div className="flex items-center gap-gutter-md">
-                  {k.selesai ? (
-                    <span data-design-text-token="label-sm" className="font-label text-label-sm bg-pixel-ink text-arcade-yellow px-gutter-sm py-gutter-xs rounded-full">SELESAI</span>
-                  ) : (
-                    <span data-design-text-token="label-sm" className="font-label text-label-sm bg-arcade-emerald text-on-arcade-emerald border-2 border-pixel-ink px-gutter-sm py-gutter-xs rounded-full">AKTIF</span>
-                  )}
-                  <div>
-                    <h3 data-design-text-token="title-md" className="font-title text-title-md text-pixel-ink">
-                      {k.stageLabel} — {k.judul}
-                    </h3>
-                    <p data-design-text-token="body-md" className={["font-body text-body-md", k.selesai ? "text-on-victory-mint" : "text-on-surface-muted"].join(" ")}>
-                      {k.selesai && k.pemenang
-                        ? `Juara Pertama: ${k.pemenang} (${k.waktu ?? "00m 00d"}) • File: ${k.fileBukti}`
-                        : `Belum ada juara • File: ${k.fileBukti}`}
-                    </p>
+                <span>{activeWave === 1 ? "● WAVE 1 AKTIF" : "AKTIFKAN WAVE 1"}</span>
+                <span className="font-body text-[11px] font-bold opacity-85">Kasus 01–03 (Warmup)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void pilihWave(2)}
+                className={[
+                  "arcade-btn-3d px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center gap-1",
+                  activeWave === 2 ? "bg-[#18181B] text-arcade-yellow" : "bg-white text-[#18181B]",
+                ].join(" ")}
+              >
+                <span>{activeWave === 2 ? "● WAVE 2 AKTIF" : "AKTIFKAN WAVE 2"}</span>
+                <span className="font-body text-[11px] font-bold opacity-85">Kasus 04–06 (First Blood = Close)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void resetGame()}
+                className="arcade-btn-3d bg-arcade-red text-white px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center gap-1"
+              >
+                <span>RESET WAVE &amp; RANKING</span>
+                <span className="font-body text-[11px] font-bold opacity-90">Kembali ke Wave 1 kosong</span>
+              </button>
+            </div>
+          </section>
+
+          {/* 3. BANNER NOTIFIKASI SOLVE */}
+          {bannerPemenang && (
+            <section className="arcade-box bg-slate-900 p-6 flex items-center justify-center">
+              <div className="arcade-box bg-arcade-yellow text-[#18181B] max-w-xl w-full p-6 flex flex-col items-center text-center gap-3">
+                <div className="bg-[#18181B] text-arcade-yellow px-4 py-1.5 rounded-full font-headline text-sm">
+                  {latestWinnerName ? `SOLVE BARU: ${latestWinnerName}` : "SOLVE BARU!"}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBannerPemenang(false)}
+                  className="arcade-btn-3d bg-white text-[#18181B] px-4 py-2 font-label text-[10px] cursor-pointer"
+                >
+                  TUTUP NOTIFIKASI
+                </button>
+              </div>
+            </section>
+          )}
+
+          {/* 4. STATUS KASUS (WAVE 1 & WAVE 2) */}
+          <section className="arcade-box bg-white p-6 flex flex-col gap-4">
+            <h2 className="font-headline text-base text-[#18181B]">
+              STATUS SEMUA KASUS ({CASES.length} SOAL)
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {CASES.map((c) => {
+                const caseSolves = solves.filter((s) => s.caseId === c.id);
+                const closed = closedCases[c.id];
+                return (
+                  <div key={c.id} className="border-2 border-[#18181B] rounded-xl p-4 bg-[#FAF7F0] flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-label text-[9px] bg-[#18181B] text-arcade-yellow px-2 py-0.5 rounded">
+                        WAVE {c.wave} • {c.stage}
+                      </span>
+                      <span className="font-mono text-xs font-bold">{c.points} PTS</span>
+                    </div>
+                    <h3 className="font-title font-extrabold text-base">{c.judul}</h3>
+                    <div className="text-xs font-body text-[#52525B]">
+                      {c.firstBloodCloses ? (
+                        closed ? (
+                          <span className="font-bold text-arcade-red">
+                            DITUTUP — First Blood: {closed.winnerName} ({closed.waktu})
+                          </span>
+                        ) : (
+                          <span className="font-bold text-[#059669]">TERBUKA (First Blood = Close)</span>
+                        )
+                      ) : (
+                        <span>Total Solve: {caseSolves.length} detektif</span>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-gutter-sm">
-                  <button type="button" onClick={() => bukaEditCerita(k)} className="arcade-btn-3d bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer">
-                    Edit Cerita &amp; Kode
-                  </button>
-                  <button type="button" onClick={() => bukaGantiFile(k)} className="arcade-btn-3d bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer">
-                    Ganti File Bukti
-                  </button>
-                  <button type="button" onClick={() => toggleClue(k.id)} className={["arcade-btn-3d px-gutter-md py-gutter-sm font-body text-body-md cursor-pointer", clueCls(k.clueOn)].join(" ")}>
-                    {clueLabel(k.clueOn)}
-                  </button>
-                </div>
-              </article>
-            ))}
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 5. PAPAN RANKING DETEKTIF */}
+          <section className="arcade-box bg-white p-6 flex flex-col gap-4">
+            <h2 className="font-headline text-base text-[#18181B]">
+              PAPAN RANKING DETEKTIF ({leaderboard.length} PESERTA)
+            </h2>
+            {leaderboard.length === 0 ? (
+              <p className="font-body text-sm text-[#71717A]">Belum ada peserta yang menyelesaikan kasus.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b-2 border-[#18181B] font-label text-[9px] text-[#52525B]">
+                      <th className="py-2 px-3">RANK</th>
+                      <th className="py-2 px-3">DETEKTIF</th>
+                      <th className="py-2 px-3">KASUS</th>
+                      <th className="py-2 px-3">FB</th>
+                      <th className="py-2 px-3">WAKTU</th>
+                      <th className="py-2 px-3 text-right">POIN</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {leaderboard.map((row) => (
+                      <tr key={row.playerName} className="border-b border-[#E4E4E7] font-body text-sm">
+                        <td className="py-2.5 px-3 font-label text-[10px]">#{row.rank}</td>
+                        <td className="py-2.5 px-3 font-title font-extrabold">{row.playerName}</td>
+                        <td className="py-2.5 px-3 font-mono">{row.totalSolved} / {CASES.length}</td>
+                        <td className="py-2.5 px-3 font-mono">{row.firstBloods}</td>
+                        <td className="py-2.5 px-3 font-mono font-bold text-[#059669]">{row.totalWaktu}</td>
+                        <td className="py-2.5 px-3 text-right font-headline text-sm">{row.totalPoints}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </main>
       </div>
-
-      {/* Modal Edit Cerita & Kode */}
-      {editKasus && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-pixel-ink/70 p-4" onClick={(e) => { if (e.target === e.currentTarget) setEditKasus(null); }}>
-          <div className="arcade-box bg-warm-cream text-on-warm-cream max-w-lg w-full">
-            <header className="bg-pixel-ink text-arcade-yellow border-b-4 border-pixel-ink px-gutter-lg py-gutter-md flex items-center justify-between">
-              <h2 className="font-headline text-headline-md">EDIT CERITA &amp; KODE ({editKasus.stageLabel.toUpperCase()})</h2>
-              <button type="button" onClick={() => setEditKasus(null)} className="arcade-btn-3d bg-arcade-red text-on-arcade-red px-gutter-sm py-gutter-xs font-label text-label-sm cursor-pointer">X</button>
-            </header>
-            <div className="p-gutter-lg flex flex-col gap-gutter-md">
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-title text-body-md font-extrabold">Judul Kasus</span>
-                <input type="text" value={formJudul} onChange={(e) => setFormJudul(e.target.value)} className="w-full font-body text-body-md bg-surface border-4 border-pixel-ink px-gutter-md py-gutter-sm" />
-              </label>
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-title text-body-md font-extrabold">Cerita Kasus</span>
-                <textarea rows={3} value={formCerita} onChange={(e) => setFormCerita(e.target.value)} className="w-full font-body text-body-md bg-surface border-4 border-pixel-ink px-gutter-md py-gutter-sm" />
-              </label>
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-title text-body-md font-extrabold">Kode Rahasia</span>
-                <input type="text" value={formKode} onChange={(e) => setFormKode(e.target.value)} className="w-full font-mono text-mono-md bg-surface border-4 border-pixel-ink px-gutter-md py-gutter-sm" />
-              </label>
-              <button type="button" onClick={simpanEditCerita} className="arcade-btn-3d bg-arcade-emerald text-on-arcade-emerald py-gutter-md font-label text-label-lg cursor-pointer">SIMPAN PERUBAHAN</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Ganti File Bukti */}
-      {fileKasus && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-pixel-ink/70 p-4" onClick={(e) => { if (e.target === e.currentTarget) setFileKasus(null); }}>
-          <div className="arcade-box bg-warm-cream text-on-warm-cream max-w-md w-full">
-            <header className="bg-pixel-ink text-arcade-yellow border-b-4 border-pixel-ink px-gutter-lg py-gutter-md flex items-center justify-between">
-              <h2 className="font-headline text-headline-md">GANTI FILE BUKTI</h2>
-              <button type="button" onClick={() => setFileKasus(null)} className="arcade-btn-3d bg-arcade-red text-on-arcade-red px-gutter-sm py-gutter-xs font-label text-label-sm cursor-pointer">X</button>
-            </header>
-            <div className="p-gutter-lg flex flex-col gap-gutter-md">
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-title text-body-md font-extrabold">Nama File Amplop Bukti</span>
-                <input type="text" value={formFile} onChange={(e) => setFormFile(e.target.value)} placeholder="Contoh: bukti_baru.zip" className="w-full font-mono text-mono-md bg-surface border-4 border-pixel-ink px-gutter-md py-gutter-sm" />
-              </label>
-              <button type="button" onClick={simpanGantiFile} className="arcade-btn-3d bg-arcade-yellow text-on-arcade-yellow py-gutter-md font-label text-label-lg cursor-pointer">SIMPAN FILE BUKTI</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal + Buat Kasus Baru */}
-      {buatBaruOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-pixel-ink/70 p-4" onClick={(e) => { if (e.target === e.currentTarget) setBuatBaruOpen(false); }}>
-          <div className="arcade-box bg-warm-cream text-on-warm-cream max-w-lg w-full">
-            <header className="bg-pixel-ink text-arcade-yellow border-b-4 border-pixel-ink px-gutter-lg py-gutter-md flex items-center justify-between">
-              <h2 className="font-headline text-headline-md">+ BUAT KASUS BARU</h2>
-              <button type="button" onClick={() => setBuatBaruOpen(false)} className="arcade-btn-3d bg-arcade-red text-on-arcade-red px-gutter-sm py-gutter-xs font-label text-label-sm cursor-pointer">X</button>
-            </header>
-            <div className="p-gutter-lg flex flex-col gap-gutter-md">
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-title text-body-md font-extrabold">Judul Kasus</span>
-                <input type="text" value={formJudul} onChange={(e) => setFormJudul(e.target.value)} placeholder="Contoh: Misteri Jam Stasiun" className="w-full font-body text-body-md bg-surface border-4 border-pixel-ink px-gutter-md py-gutter-sm" />
-              </label>
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-title text-body-md font-extrabold">Cerita Kasus</span>
-                <textarea rows={3} value={formCerita} onChange={(e) => setFormCerita(e.target.value)} placeholder="Ceritakan misteri dengan bahasa santai..." className="w-full font-body text-body-md bg-surface border-4 border-pixel-ink px-gutter-md py-gutter-sm" />
-              </label>
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-title text-body-md font-extrabold">Kode Rahasia</span>
-                <input type="text" value={formKode} onChange={(e) => setFormKode(e.target.value)} placeholder="Contoh: CTF{STASIUN_PAGI}" className="w-full font-mono text-mono-md bg-surface border-4 border-pixel-ink px-gutter-md py-gutter-sm" />
-              </label>
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-title text-body-md font-extrabold">Nama File Amplop Bukti</span>
-                <input type="text" value={formFile} onChange={(e) => setFormFile(e.target.value)} placeholder="Contoh: tiket_kereta.txt" className="w-full font-mono text-mono-md bg-surface border-4 border-pixel-ink px-gutter-md py-gutter-sm" />
-              </label>
-              <button type="button" onClick={simpanKasusBaru} className="arcade-btn-3d bg-arcade-violet text-on-arcade-violet py-gutter-md font-label text-label-lg cursor-pointer">TAMBAH KASUS</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

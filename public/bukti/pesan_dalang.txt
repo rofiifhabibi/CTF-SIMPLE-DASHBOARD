@@ -1,0 +1,16 @@
+============================================================
+ARSIP SADAPAN: KOMUNIKASI SANG DALANG
+KLASIFIKASI: RAHASIA (WAVE FINAL)
+============================================================
+
+Tim intelijen berhasil mencegat satu baris pesan terenkripsi
+yang dikirim oleh Sang Dalang sebelum operasi dimulai:
+
+5131524765325268624746755a313973595842706331396b64574639
+
+Catatan Analis:
+"Sang Dalang selalu membungkus pesannya dua kali:
+lapisan luar berupa angka/huruf heksadesimal (Hex),
+lalu di dalamnya masih terbungkus sandi teks standar web."
+
+Format Flag: CTF{...}
