@@ -430,7 +430,9 @@ export async function action({ request }: { request: Request }) {
     const avatarName = (body.avatarName ?? "Detektif Rambut Ungu").trim();
     const submitted = (body.flag ?? "").trim().toLowerCase();
 
-    if (caseItem.firstBloodCloses && state.closedCases[caseId]) {
+    const isFinalClose = Boolean(caseItem.firstBloodCloses || caseItem.wave === state.finalWave);
+
+    if (isFinalClose && state.closedCases[caseId]) {
       const closed = state.closedCases[caseId];
       return json({
         ok: false,
@@ -480,7 +482,7 @@ export async function action({ request }: { request: Request }) {
       isFirstBlood,
     });
 
-    if (caseItem.firstBloodCloses) {
+    if (isFinalClose) {
       state.closedCases[caseId] = {
         winnerName: playerName,
         waktu,
@@ -494,7 +496,7 @@ export async function action({ request }: { request: Request }) {
       isFirstBlood,
       points,
       waktu,
-      closedNow: Boolean(caseItem.firstBloodCloses),
+      closedNow: isFinalClose,
       state: publicPayload(state, false),
     });
   }

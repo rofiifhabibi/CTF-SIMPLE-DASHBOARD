@@ -42,7 +42,14 @@ export function ArenaDetektifPemain() {
   const [casesList, setCasesList] = useState<CaseItem[]>(CASES);
   const [solves, setSolves] = useState<SolveRecord[]>([]);
   const [closedCases, setClosedCases] = useState<Record<number, ClosedCaseInfo>>({});
+  const [firstBloodPopup, setFirstBloodPopup] = useState<{
+    stage: string;
+    judul: string;
+    winnerName: string;
+    waktu: string;
+  } | null>(null);
   const prevWaveRef = useRef<number | null>(null);
+  const prevClosedIdsRef = useRef<Set<number> | null>(null);
 
   // Modal investigasi kasus yang sedang dibuka
   const [activeCaseId, setActiveCaseId] = useState<number | null>(null);
@@ -98,11 +105,34 @@ export function ArenaDetektifPemain() {
         prevWaveRef.current = nextWave;
         setActiveWave(nextWave);
         if (typeof data.finalWave === "number") setFinalWave(data.finalWave);
+        const nextCases =
+          Array.isArray(data.cases) && data.cases.length > 0 ? data.cases : casesList;
         if (Array.isArray(data.cases) && data.cases.length > 0) {
           setCasesList(data.cases);
         }
         setSolves(data.solves ?? []);
-        setClosedCases(data.closedCases ?? {});
+
+        const nextClosed = data.closedCases ?? {};
+        const nextClosedIds = new Set(Object.keys(nextClosed).map(Number));
+        if (prevClosedIdsRef.current !== null) {
+          for (const cid of nextClosedIds) {
+            if (!prevClosedIdsRef.current.has(cid)) {
+              const info = nextClosed[cid];
+              const cObj = nextCases.find((item) => item.id === cid);
+              if (info && cObj) {
+                playSolve(true);
+                setFirstBloodPopup({
+                  stage: cObj.stage,
+                  judul: cObj.judul,
+                  winnerName: info.winnerName,
+                  waktu: info.waktu,
+                });
+              }
+            }
+          }
+        }
+        prevClosedIdsRef.current = nextClosedIds;
+        setClosedCases(nextClosed);
       } catch {
         /* abaikan error polling sementara */
       }
@@ -428,22 +458,28 @@ export function ArenaDetektifPemain() {
                 (s) => s.caseId === c.id && s.playerName.toUpperCase() === normalizedPlayer
               );
               const firstSolver = solves.find((s) => s.caseId === c.id && s.isFirstBlood);
-              const isLocked = Boolean(c.firstBloodCloses && closedInfo);
+              const isFinalRule = Boolean(c.firstBloodCloses || c.wave === finalWave);
+              const isLocked = Boolean(isFinalRule && closedInfo);
 
               return (
                 <article
                   key={c.id}
                   id={`card-stage-${c.id}`}
                   className={[
-                    "arcade-box flex flex-col justify-between",
-                    solvedByMe
-                      ? "bg-victory-mint text-[#18181B]"
-                      : isLocked
-                        ? "bg-[#E4E4E7] text-[#3F3F46]"
+                    "arcade-box flex flex-col justify-between transition-colors",
+                    isLocked
+                      ? "bg-[#CBD5E1] text-[#334155] border-[#475569]"
+                      : solvedByMe
+                        ? "bg-victory-mint text-[#18181B]"
                         : "bg-white text-[#18181B] arcade-card-interactive",
                   ].join(" ")}
                 >
-                  <header className={[c.headerBg, c.headerText, "px-5 py-3.5 border-b-2 border-[#18181B] flex items-center justify-between gap-2"].join(" ")}>
+                  <header
+                    className={[
+                      isLocked ? "bg-[#475569] text-white" : `${c.headerBg} ${c.headerText}`,
+                      "px-5 py-3.5 border-b-2 border-[#18181B] flex items-center justify-between gap-2",
+                    ].join(" ")}
+                  >
                     <span className="font-label text-[10px] tracking-wide">
                       {c.stage} • {c.kategori}
                     </span>
@@ -459,7 +495,7 @@ export function ArenaDetektifPemain() {
                             ? "bg-[#18181B] text-arcade-red"
                             : solvedByMe
                               ? "bg-[#18181B] text-arcade-yellow"
-                              : c.firstBloodCloses
+                              : isFinalRule
                                 ? "bg-arcade-red text-white"
                                 : "bg-arcade-emerald text-[#18181B]",
                         ].join(" ")}
@@ -468,7 +504,7 @@ export function ArenaDetektifPemain() {
                           ? "DITUTUP (FIRST BLOOD)"
                           : solvedByMe
                             ? "SUDAH DIPECAHKAN"
-                            : c.firstBloodCloses
+                            : isFinalRule
                               ? "FIRST BLOOD = CLOSE"
                               : "TERBUKA"}
                       </span>
@@ -788,6 +824,51 @@ export function ArenaDetektifPemain() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* POP-UP FIRST BLOOD GLOBAL */}
+      {firstBloodPopup && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setFirstBloodPopup(null);
+          }}
+        >
+          <div className="arcade-modal bg-arcade-yellow text-[#18181B] max-w-md w-full p-6 sm:p-7 flex flex-col items-center text-center gap-4 border-4 border-[#18181B]">
+            <span className="font-label text-[10px] bg-arcade-red text-white px-4 py-1.5 border-2 border-[#18181B] rounded-full animate-bounce">
+              FIRST BLOOD! KASUS DITUTUP!
+            </span>
+            <svg className="w-16 h-16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="1" y="5" width="2" height="7" fill="#FFFFFF" />
+              <rect x="7" y="3" width="2" height="9" fill="#FFFFFF" />
+              <rect x="13" y="5" width="2" height="7" fill="#FFFFFF" />
+              <rect x="3" y="8" width="10" height="4" fill="#FFFFFF" />
+              <rect x="1" y="12" width="14" height="2" fill="#18181B" />
+              <rect x="7" y="9" width="2" height="2" fill="#EF4444" />
+            </svg>
+            <div>
+              <p className="font-label text-[10px] text-[#52525B]">
+                {firstBloodPopup.stage} • {firstBloodPopup.judul}
+              </p>
+              <h2 className="font-headline text-lg text-[#18181B] mt-2">
+                {firstBloodPopup.winnerName}
+              </h2>
+              <p className="font-body text-sm font-bold text-[#27272A] mt-1">
+                Berhasil memecahkan kasus lebih dulu ({firstBloodPopup.waktu}). Soal ini sekarang ditutup dan tidak bisa dikirim flag lagi!
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setFirstBloodPopup(null);
+              }}
+              className="arcade-btn-3d w-full bg-[#18181B] text-arcade-yellow py-3 font-label text-xs cursor-pointer"
+            >
+              OKE, LANJUT!
+            </button>
           </div>
         </div>
       )}
