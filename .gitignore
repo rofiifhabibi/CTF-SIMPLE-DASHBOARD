@@ -3,6 +3,7 @@ build
 .next
 .react-router
 data/db.json
+data/arena-state.json
 data/uploads/*
 !data/uploads/.gitkeep
 *.tsbuildinfo

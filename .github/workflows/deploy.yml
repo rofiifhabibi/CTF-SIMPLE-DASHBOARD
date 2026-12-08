@@ -1,0 +1,17 @@
+name: Deploy CTF Dashboard
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Pull, Build & Restart
+        working-directory: /home/deployer/ctf-dashboard
+        run: |
+          git pull origin main
+          npm ci
+          npm run build
+          pm2 restart ctf-dashboard
