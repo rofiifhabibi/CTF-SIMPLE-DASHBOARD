@@ -295,11 +295,8 @@ export function ArenaDetektifPemain() {
             </div>
             <div>
               <h1 className="font-headline text-sm sm:text-base text-[#18181B] tracking-wide">
-                JEJAK DETEKTIF
+                BIRO INVESTIGASI
               </h1>
-              <p className="font-body text-xs font-semibold text-[#52525B] mt-0.5">
-                Biro Investigasi
-              </p>
             </div>
           </div>
 
