@@ -14,6 +14,10 @@ export async function action({ request }: { request: Request }) {
   const secret = typeof body?.secret === "string" ? body.secret : "";
   if (!verifyAdminSecret(secret)) return error(401, "Secret admin salah");
 
+  const isHttps =
+    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https" ||
+    new URL(request.url).protocol === "https:";
+
   const token = createAdminSession();
   return json(
     { ok: true },
@@ -21,7 +25,7 @@ export async function action({ request }: { request: Request }) {
       headers: {
         "Set-Cookie": serializeCookie(ADMIN_COOKIE, token, {
           httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
+          secure: isHttps,
           sameSite: "strict",
           path: "/",
           maxAge: 60 * 60 * 8,

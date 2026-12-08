@@ -78,6 +78,7 @@ export default function handleRequest(
           const stream = createReadableStreamFromReadable(body);
 
           responseHeaders.set("Content-Type", "text/html");
+          responseHeaders.set("Cache-Control", "no-store, must-revalidate");
 
           pipe(body);
 
