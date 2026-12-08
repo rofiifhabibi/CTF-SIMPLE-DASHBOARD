@@ -43,12 +43,12 @@ const CASE_META: Record<
   number,
   { wave: 1 | 2; answer: string; points: number; firstBloodCloses: boolean }
 > = {
-  1: { wave: 1, answer: "ctf{braga_jam_1603}", points: 100, firstBloodCloses: false },
-  2: { wave: 1, answer: "ctf{dito_0215}", points: 100, firstBloodCloses: false },
-  3: { wave: 1, answer: "ctf{kode_web_404}", points: 150, firstBloodCloses: false },
-  4: { wave: 2, answer: "ctf{dalang_lapis_dua}", points: 250, firstBloodCloses: true },
-  5: { wave: 2, answer: "ctf{brankas_3_lapis}", points: 300, firstBloodCloses: true },
-  6: { wave: 2, answer: "ctf{rekening_hantu_88}", points: 300, firstBloodCloses: true },
+  1: { wave: 1, answer: "sija{braga_jam_1603}", points: 100, firstBloodCloses: false },
+  2: { wave: 1, answer: "sija{dito_0215}", points: 100, firstBloodCloses: false },
+  3: { wave: 1, answer: "sija{kode_web_404}", points: 150, firstBloodCloses: false },
+  4: { wave: 2, answer: "sija{dalang_lapis_dua}", points: 250, firstBloodCloses: true },
+  5: { wave: 2, answer: "sija{brankas_3_lapis}", points: 300, firstBloodCloses: true },
+  6: { wave: 2, answer: "sija{rekening_hantu_88}", points: 300, firstBloodCloses: true },
 };
 
 const FIRST_BLOOD_BONUS = 50;

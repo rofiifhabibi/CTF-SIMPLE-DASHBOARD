@@ -10,6 +10,7 @@ import {
   playTalkBlip,
   playWrong,
   setMuted,
+  stopBgm,
   unlockAudio,
 } from "@/lib/audio";
 
@@ -91,11 +92,18 @@ export function ArenaDetektifPemain() {
       }
     }
 
+    const handleFirstClick = () => {
+      if (!getMuted()) void unlockAudio();
+    };
+    window.addEventListener("pointerdown", handleFirstClick, { once: true });
+
     void syncState();
     const timer = window.setInterval(() => void syncState(), 1800);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      window.removeEventListener("pointerdown", handleFirstClick);
+      stopBgm();
     };
   }, []);
 
@@ -354,25 +362,23 @@ export function ArenaDetektifPemain() {
                 INSPEKTUR PIKSEL
               </span>
               <span className="font-body text-xs sm:text-sm text-[#52525B] font-bold">
-                {activeWave === 1 ? "Wave 1 • Pemanasan Detektif" : "Wave 2 • Final First Blood"}
+                Kepala Biro Investigasi
               </span>
             </div>
             <p className="font-body text-base sm:text-lg text-[#18181B] leading-relaxed">
-              {activeWave === 1
-                ? "\"Selamat datang, Detektif! Wave 1 sudah terbuka. Pecahkan ketiga kasus pemanasan ini secepat mungkin untuk mengumpulkan poin di Papan Ranking!\""
-                : "\"PERHATIAN! Wave 2 (Final) telah dimulai! Tiga kasus terakhir ini memakai aturan First Blood: begitu 1 detektif berhasil memecahkannya, kasus langsung DITUTUP!\""}
+              "Selamat datang, Detektif! Pilih salah satu berkas kasus di bawah, buka amplop barang buktinya, telusuri setiap petunjuk, lalu kirimkan kode rahasia dengan format SIJA&#123;...&#125;!"
             </p>
           </div>
         </section>
 
-        {/* 3. PILIHAN BERKAS KASUS PER WAVE */}
+        {/* 3. PILIHAN BERKAS KASUS */}
         <section aria-label="Pilihan Berkas Kasus">
           <div className="flex items-end justify-between mb-5 flex-wrap gap-3">
             <div>
               <p className="font-label text-[10px] text-[#EA580C] mb-1.5">MEJA INVESTIGASI</p>
               <div className="flex items-center gap-3 flex-wrap">
                 <h2 className="font-headline text-lg sm:text-xl text-[#18181B]">
-                  {activeWave === 1 ? "WAVE 1: KASUS PEMANASAN" : "WAVE 2: FINAL FIRST BLOOD"}
+                  BERKAS KASUS AKTIF
                 </h2>
                 <span
                   className={[
@@ -386,8 +392,8 @@ export function ArenaDetektifPemain() {
             </div>
             <span className="font-body text-xs sm:text-sm font-bold bg-white px-4 py-2 border-2 border-[#18181B] rounded-full shadow-[2px_2px_0px_#18181B]">
               {activeWave === 1
-                ? "Mode Wave 1: Semua pemain bisa solve & kumpulkan poin"
-                : "Mode Wave 2: First Blood langsung menutup soal!"}
+                ? "Teliti barang bukti & kirim kode SIJA{...}"
+                : "First Blood: 1 pemenang tercepat langsung menutup kasus!"}
             </span>
           </div>
 
@@ -467,7 +473,7 @@ export function ArenaDetektifPemain() {
                           {firstSolver ? `FB: ${firstSolver.playerName}` : c.stars}
                         </span>
                         <span className="font-mono text-[11px] font-bold text-[#71717A]">
-                          KODE: CTF&#123;...&#125;
+                          KODE: SIJA&#123;...&#125;
                         </span>
                       </div>
                     )}
@@ -737,7 +743,7 @@ export function ArenaDetektifPemain() {
                     }
                   }}
                   disabled={Boolean(activeCaseClosed) || activeCaseSolvedByMe || submitting}
-                  placeholder="Ketik kode rahasia, misal: CTF{...}"
+                  placeholder="Ketik kode rahasia, misal: SIJA{...}"
                   className="w-full font-mono text-sm bg-white text-[#18181B] border-2 border-[#18181B] px-4 py-3 focus:outline-none focus:border-stage-purple disabled:bg-surface-muted"
                 />
                 <button

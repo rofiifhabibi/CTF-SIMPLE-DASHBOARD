@@ -31,5 +31,5 @@ WAKTU KEJADIAN: 02:15 WIB
 ------------------------------------------------------------
 CATATAN PENYIDIK:
 Temukan siapa yang berbohong dan jam pasti ia masuk ke Ruang Arsip.
-Format Flag: CTF{namapelaku_jamakses}
-(Contoh: CTF{bima_0100})
+Format Flag: SIJA{namapelaku_jamakses}
+(Contoh: SIJA{bima_0100})
