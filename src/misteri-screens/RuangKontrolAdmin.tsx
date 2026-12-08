@@ -35,7 +35,7 @@ interface CaseFormState {
   kategori: string;
   cerita: string;
   points: number;
-  wave: 1 | 2;
+  wave: number;
   firstBloodCloses: boolean;
   showStory: boolean;
   showClue: boolean;
@@ -80,7 +80,9 @@ export function RuangKontrolAdmin() {
   const [sirineAktif, setSirineAktif] = useState(true);
   const [bannerPemenang, setBannerPemenang] = useState(false);
   const [latestWinnerName, setLatestWinnerName] = useState<string | null>(null);
-  const [activeWave, setActiveWave] = useState<1 | 2>(1);
+  const [activeWave, setActiveWave] = useState<number>(1);
+  const [wavesList, setWavesList] = useState<number[]>([1, 2]);
+  const [finalWave, setFinalWave] = useState<number>(2);
   const [casesList, setCasesList] = useState<CaseItem[]>(DEFAULT_CASES);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [solves, setSolves] = useState<SolveRecord[]>([]);
@@ -118,14 +120,18 @@ export function RuangKontrolAdmin() {
   }
 
   function applyServerState(data: {
-    activeWave?: 1 | 2;
+    activeWave?: number;
+    waves?: number[];
+    finalWave?: number;
     cases?: CaseItem[];
     answers?: Record<number, string>;
     solves?: SolveRecord[];
     closedCases?: Record<number, ClosedCaseInfo>;
     leaderboard?: LeaderboardEntry[];
   }) {
-    setActiveWave(data.activeWave === 2 ? 2 : 1);
+    if (typeof data.activeWave === "number") setActiveWave(data.activeWave);
+    if (Array.isArray(data.waves) && data.waves.length > 0) setWavesList(data.waves);
+    if (typeof data.finalWave === "number") setFinalWave(data.finalWave);
     if (Array.isArray(data.cases)) setCasesList(data.cases);
     if (data.answers) setAnswers(data.answers);
     if (data.solves) setSolves(data.solves);
@@ -162,7 +168,9 @@ export function RuangKontrolAdmin() {
         const res = await fetch("/api/arena-state", { cache: "no-store" });
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as {
-          activeWave?: 1 | 2;
+          activeWave?: number;
+          waves?: number[];
+          finalWave?: number;
           cases?: CaseItem[];
           answers?: Record<number, string>;
           solves?: SolveRecord[];
@@ -250,14 +258,23 @@ export function RuangKontrolAdmin() {
     }
   }
 
-  async function pilihWave(wave: 1 | 2) {
+  async function pilihWave(wave: number) {
     const ok = await postAdminAction(
       { action: "set_wave", wave },
-      wave === 1
-        ? "Wave 1 aktif di layar pemain."
-        : "Wave 2 aktif di layar pemain."
+      `Wave ${wave} aktif di layar pemain.`
     );
     if (ok) setBannerPemenang(false);
+  }
+
+  async function tambahWave() {
+    await postAdminAction({ action: "add_wave" }, "Wave baru berhasil ditambahkan!");
+  }
+
+  async function jadikanFinalWave(wave: number) {
+    await postAdminAction(
+      { action: "set_final_wave", wave },
+      `Wave ${wave} ditetapkan sebagai Wave Final (maksimal 3 soal).`
+    );
   }
 
   async function resetGame() {
@@ -272,7 +289,7 @@ export function RuangKontrolAdmin() {
     }
   }
 
-  async function pindahWaveSoal(c: CaseItem, wave: 1 | 2) {
+  async function pindahWaveSoal(c: CaseItem, wave: number) {
     if (c.wave === wave) return;
     await postAdminAction(
       { action: "move_wave", caseId: c.id, wave },
@@ -539,6 +556,13 @@ export function RuangKontrolAdmin() {
               <div className="flex items-center gap-2 flex-wrap shrink-0">
                 <button
                   type="button"
+                  onClick={() => void tambahWave()}
+                  className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-4 py-2 font-label text-[10px] cursor-pointer"
+                >
+                  + TAMBAH WAVE
+                </button>
+                <button
+                  type="button"
                   onClick={openCreateModal}
                   className="arcade-btn-3d bg-stage-purple text-white px-4 py-2 font-label text-[10px] cursor-pointer"
                 >
@@ -564,39 +588,49 @@ export function RuangKontrolAdmin() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <button
-                type="button"
-                onClick={() => void pilihWave(1)}
-                className={[
-                  "arcade-btn-3d px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center gap-1",
-                  activeWave === 1 ? "bg-[#18181B] text-arcade-yellow" : "bg-white text-[#18181B]",
-                ].join(" ")}
-              >
-                <span>{activeWave === 1 ? "● WAVE 1 AKTIF" : "AKTIFKAN WAVE 1"}</span>
-                <span className="font-body text-[11px] font-bold opacity-85">
-                  {casesList.filter((c) => c.wave === 1).length} Soal
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void pilihWave(2)}
-                className={[
-                  "arcade-btn-3d px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center gap-1",
-                  activeWave === 2 ? "bg-[#18181B] text-arcade-yellow" : "bg-white text-[#18181B]",
-                ].join(" ")}
-              >
-                <span>{activeWave === 2 ? "● WAVE 2 AKTIF" : "AKTIFKAN WAVE 2"}</span>
-                <span className="font-body text-[11px] font-bold opacity-85">
-                  {casesList.filter((c) => c.wave === 2).length} Soal
-                </span>
-              </button>
+            <div className="flex flex-wrap gap-3">
+              {wavesList.map((w) => {
+                const isCurrent = activeWave === w;
+                const isFinal = w === finalWave;
+                const count = casesList.filter((c) => c.wave === w).length;
+                return (
+                  <div key={w} className="flex flex-col gap-1.5 min-w-[180px] flex-1">
+                    <button
+                      type="button"
+                      onClick={() => void pilihWave(w)}
+                      className={[
+                        "arcade-btn-3d px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center gap-1",
+                        isCurrent ? "bg-[#18181B] text-arcade-yellow" : "bg-white text-[#18181B]",
+                      ].join(" ")}
+                    >
+                      <span>
+                        {isCurrent ? `● WAVE ${w} AKTIF` : `AKTIFKAN WAVE ${w}`}
+                      </span>
+                      <span className="font-body text-[11px] font-bold opacity-85">
+                        {count} Soal{isFinal ? " / Maks 3 (FINAL)" : " (Bebas)"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void jadikanFinalWave(w)}
+                      disabled={isFinal}
+                      className={[
+                        "px-2 py-1 rounded border border-[#18181B] font-body text-[11px] font-bold",
+                        isFinal
+                          ? "bg-arcade-red text-white cursor-default"
+                          : "bg-white text-[#52525B] hover:bg-[#FAF7F0] cursor-pointer",
+                      ].join(" ")}
+                    >
+                      {isFinal ? "★ WAVE FINAL (MAKS 3)" : "Jadikan Wave Final"}
+                    </button>
+                  </div>
+                );
+              })}
 
               <button
                 type="button"
                 onClick={() => void resetGame()}
-                className="arcade-btn-3d bg-arcade-red text-white px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center gap-1"
+                className="arcade-btn-3d bg-arcade-red text-white px-4 py-3 font-label text-[10px] cursor-pointer flex flex-col items-center justify-center gap-1 min-w-[180px]"
               >
                 <span>RESET WAVE &amp; RANKING</span>
                 <span className="font-body text-[11px] font-bold opacity-90">Kembali ke Wave 1 kosong</span>
@@ -663,28 +697,25 @@ export function RuangKontrolAdmin() {
                     </div>
 
                     {/* Pindah Wave */}
-                    <div className="flex items-center gap-1.5 pt-2 border-t border-dashed border-[#D4D4D8]">
+                    <div className="flex items-center flex-wrap gap-1.5 pt-2 border-t border-dashed border-[#D4D4D8]">
                       <span className="font-label text-[8px] text-[#52525B] mr-1">WAVE:</span>
-                      <button
-                        type="button"
-                        onClick={() => void pindahWaveSoal(c, 1)}
-                        className={[
-                          "px-2.5 py-1 rounded border-2 border-[#18181B] font-label text-[9px] cursor-pointer",
-                          c.wave === 1 ? "bg-arcade-yellow text-[#18181B]" : "bg-white text-[#71717A]",
-                        ].join(" ")}
-                      >
-                        W1
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void pindahWaveSoal(c, 2)}
-                        className={[
-                          "px-2.5 py-1 rounded border-2 border-[#18181B] font-label text-[9px] cursor-pointer",
-                          c.wave === 2 ? "bg-arcade-red text-white" : "bg-white text-[#71717A]",
-                        ].join(" ")}
-                      >
-                        W2
-                      </button>
+                      {wavesList.map((w) => (
+                        <button
+                          key={w}
+                          type="button"
+                          onClick={() => void pindahWaveSoal(c, w)}
+                          className={[
+                            "px-2.5 py-1 rounded border-2 border-[#18181B] font-label text-[9px] cursor-pointer",
+                            c.wave === w
+                              ? w === finalWave
+                                ? "bg-arcade-red text-white"
+                                : "bg-arcade-yellow text-[#18181B]"
+                              : "bg-white text-[#71717A]",
+                          ].join(" ")}
+                        >
+                          W{w}{w === finalWave ? "★" : ""}
+                        </button>
+                      ))}
                     </div>
 
                     {/* Toggle Percakapan / Clue / First Blood */}
@@ -859,11 +890,14 @@ export function RuangKontrolAdmin() {
                   <span className="font-title text-xs font-extrabold">Masuk ke Wave</span>
                   <select
                     value={formModal.wave}
-                    onChange={(e) => setFormModal({ ...formModal, wave: Number(e.target.value) === 2 ? 2 : 1 })}
+                    onChange={(e) => setFormModal({ ...formModal, wave: Number(e.target.value) })}
                     className="font-body text-sm font-bold bg-white border-2 border-[#18181B] px-3 py-2"
                   >
-                    <option value={1}>Wave 1 (Warmup)</option>
-                    <option value={2}>Wave 2 (Final)</option>
+                    {wavesList.map((w) => (
+                      <option key={w} value={w}>
+                        Wave {w}{w === finalWave ? " (Final - Maks 3 Soal)" : " (Biasa - Bebas)"}
+                      </option>
+                    ))}
                   </select>
                 </label>
               </div>

@@ -37,7 +37,8 @@ export function ArenaDetektifPemain() {
   const [avatarName, setAvatarName] = useState("Detektif Rambut Ungu");
 
   // State wave, cases, solves & closedCases dari server
-  const [activeWave, setActiveWave] = useState<1 | 2>(1);
+  const [activeWave, setActiveWave] = useState<number>(1);
+  const [finalWave, setFinalWave] = useState<number>(2);
   const [casesList, setCasesList] = useState<CaseItem[]>(CASES);
   const [solves, setSolves] = useState<SolveRecord[]>([]);
   const [closedCases, setClosedCases] = useState<Record<number, ClosedCaseInfo>>({});
@@ -75,18 +76,20 @@ export function ArenaDetektifPemain() {
         const res = await fetch("/api/arena-state", { cache: "no-store" });
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as {
-          activeWave?: 1 | 2;
+          activeWave?: number;
+          finalWave?: number;
           cases?: CaseItem[];
           solves?: SolveRecord[];
           closedCases?: Record<number, ClosedCaseInfo>;
         };
-        const nextWave = data.activeWave === 2 ? 2 : 1;
+        const nextWave = typeof data.activeWave === "number" ? data.activeWave : 1;
         if (prevWaveRef.current !== null && prevWaveRef.current !== nextWave) {
           setActiveCaseId(null);
           playNotice();
         }
         prevWaveRef.current = nextWave;
         setActiveWave(nextWave);
+        if (typeof data.finalWave === "number") setFinalWave(data.finalWave);
         if (Array.isArray(data.cases) && data.cases.length > 0) {
           setCasesList(data.cases);
         }
@@ -390,7 +393,7 @@ export function ArenaDetektifPemain() {
                 <span
                   className={[
                     "font-label text-[10px] border-2 border-[#18181B] px-3 py-1 rounded-full",
-                    activeWave === 1 ? "bg-arcade-yellow text-[#18181B]" : "bg-arcade-red text-white",
+                    activeWave === finalWave ? "bg-arcade-red text-white" : "bg-arcade-yellow text-[#18181B]",
                   ].join(" ")}
                 >
                   {visibleCases.length} BERKAS
@@ -398,9 +401,9 @@ export function ArenaDetektifPemain() {
               </div>
             </div>
             <span className="font-body text-xs sm:text-sm font-bold bg-white px-4 py-2 border-2 border-[#18181B] rounded-full shadow-[2px_2px_0px_#18181B]">
-              {activeWave === 1
-                ? "Teliti barang bukti & kirim kode SIJA{...}"
-                : "First Blood: 1 pemenang tercepat langsung menutup kasus!"}
+              {activeWave === finalWave
+                ? "First Blood: 1 pemenang tercepat langsung menutup kasus!"
+                : "Teliti barang bukti & kirim kode SIJA{...}"}
             </span>
           </div>
 

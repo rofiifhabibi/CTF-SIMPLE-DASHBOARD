@@ -1,6 +1,6 @@
 export interface CaseItem {
   id: number;
-  wave: 1 | 2;
+  wave: number;
   firstBloodCloses?: boolean;
   showStory?: boolean;
   showClue?: boolean;

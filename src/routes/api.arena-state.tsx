@@ -34,7 +34,9 @@ export interface LeaderboardEntry {
 }
 
 export interface ArenaState {
-  activeWave: 1 | 2;
+  activeWave: number;
+  waves: number[];
+  finalWave: number;
   waveStartedAt: string;
   solves: SolveRecord[];
   closedCases: Record<number, ClosedCaseInfo>;
@@ -52,6 +54,7 @@ const DEFAULT_ANSWERS: Record<number, string> = {
 };
 
 const FIRST_BLOOD_BONUS = 50;
+const FINAL_WAVE_MAX_CASES = 3;
 const STATE_FILE = path.join(process.cwd(), "data", "arena-state.json");
 
 function formatDuration(sec: number): string {
@@ -75,8 +78,23 @@ async function readState(): Promise<ArenaState> {
     const raw = await fs.readFile(STATE_FILE, "utf8");
     const parsed = JSON.parse(raw) as Partial<ArenaState>;
     const hasCases = Array.isArray(parsed.cases) && parsed.cases.length > 0;
+    const waves =
+      Array.isArray(parsed.waves) && parsed.waves.length > 0
+        ? Array.from(new Set(parsed.waves.filter((n) => Number.isInteger(n) && n >= 1))).sort((a, b) => a - b)
+        : [1, 2];
+    const activeWave =
+      typeof parsed.activeWave === "number" && waves.includes(parsed.activeWave)
+        ? parsed.activeWave
+        : waves[0];
+    const finalWave =
+      typeof parsed.finalWave === "number" && waves.includes(parsed.finalWave)
+        ? parsed.finalWave
+        : waves[waves.length - 1];
+
     return {
-      activeWave: parsed.activeWave === 2 ? 2 : 1,
+      activeWave,
+      waves,
+      finalWave,
       waveStartedAt:
         typeof parsed.waveStartedAt === "string"
           ? parsed.waveStartedAt
@@ -95,6 +113,8 @@ async function readState(): Promise<ArenaState> {
   } catch {
     return {
       activeWave: 1,
+      waves: [1, 2],
+      finalWave: 2,
       waveStartedAt: new Date().toISOString(),
       solves: [],
       closedCases: {},
@@ -170,6 +190,8 @@ function buildLeaderboard(solves: SolveRecord[]): LeaderboardEntry[] {
 function publicPayload(state: ArenaState, isAdmin = false) {
   return {
     activeWave: state.activeWave,
+    waves: state.waves,
+    finalWave: state.finalWave,
     waveStartedAt: state.waveStartedAt,
     solves: state.solves,
     closedCases: state.closedCases,
@@ -207,7 +229,7 @@ export async function action({ request }: { request: Request }) {
       kategori?: string;
       cerita?: string;
       points?: number;
-      wave?: 1 | 2;
+      wave?: number;
       firstBloodCloses?: boolean;
       showStory?: boolean;
       showClue?: boolean;
@@ -225,6 +247,8 @@ export async function action({ request }: { request: Request }) {
   const state = await readState();
   const adminActions = new Set([
     "set_wave",
+    "add_wave",
+    "set_final_wave",
     "reset_all",
     "move_wave",
     "update_case",
@@ -239,7 +263,7 @@ export async function action({ request }: { request: Request }) {
   }
 
   if (body.action === "set_wave") {
-    if (body.wave !== 1 && body.wave !== 2) {
+    if (typeof body.wave !== "number" || !state.waves.includes(body.wave)) {
       return json({ error: "Wave tidak valid" }, { status: 400 });
     }
     state.activeWave = body.wave;
@@ -248,8 +272,33 @@ export async function action({ request }: { request: Request }) {
     return json({ ok: true, state: publicPayload(state, true) });
   }
 
+  if (body.action === "add_wave") {
+    const nextWave = Math.max(...state.waves) + 1;
+    state.waves.push(nextWave);
+    await writeState(state);
+    return json({ ok: true, state: publicPayload(state, true) });
+  }
+
+  if (body.action === "set_final_wave") {
+    if (typeof body.wave !== "number" || !state.waves.includes(body.wave)) {
+      return json({ error: "Wave tidak ditemukan" }, { status: 400 });
+    }
+    const countInWave = state.cases.filter((c) => c.wave === body.wave).length;
+    if (countInWave > FINAL_WAVE_MAX_CASES) {
+      return json(
+        {
+          error: `Wave ${body.wave} saat ini punya ${countInWave} soal. Wave Final maksimal ${FINAL_WAVE_MAX_CASES} soal—pindahkan kelebihannya dulu.`,
+        },
+        { status: 400 }
+      );
+    }
+    state.finalWave = body.wave;
+    await writeState(state);
+    return json({ ok: true, state: publicPayload(state, true) });
+  }
+
   if (body.action === "reset_all") {
-    state.activeWave = 1;
+    state.activeWave = state.waves[0] ?? 1;
     state.waveStartedAt = new Date().toISOString();
     state.solves = [];
     state.closedCases = {};
@@ -259,8 +308,17 @@ export async function action({ request }: { request: Request }) {
 
   if (body.action === "move_wave") {
     const targetCase = state.cases.find((c) => c.id === body.caseId);
-    if (!targetCase || (body.wave !== 1 && body.wave !== 2)) {
+    if (!targetCase || typeof body.wave !== "number" || !state.waves.includes(body.wave)) {
       return json({ error: "Kasus atau wave tidak valid" }, { status: 400 });
+    }
+    if (body.wave === state.finalWave && targetCase.wave !== state.finalWave) {
+      const countInFinal = state.cases.filter((c) => c.wave === state.finalWave).length;
+      if (countInFinal >= FINAL_WAVE_MAX_CASES) {
+        return json(
+          { error: `Wave Final (Wave ${state.finalWave}) maksimal hanya ${FINAL_WAVE_MAX_CASES} soal!` },
+          { status: 400 }
+        );
+      }
     }
     targetCase.wave = body.wave;
     await writeState(state);
@@ -273,6 +331,17 @@ export async function action({ request }: { request: Request }) {
       return json({ error: "Kasus tidak ditemukan" }, { status: 404 });
     }
     const { answer, ...casePatch } = body.patch;
+    const nextWave = casePatch.wave ?? state.cases[idx].wave;
+    if (
+      nextWave === state.finalWave &&
+      state.cases[idx].wave !== state.finalWave &&
+      state.cases.filter((c) => c.wave === state.finalWave).length >= FINAL_WAVE_MAX_CASES
+    ) {
+      return json(
+        { error: `Wave Final (Wave ${state.finalWave}) maksimal hanya ${FINAL_WAVE_MAX_CASES} soal!` },
+        { status: 400 }
+      );
+    }
     state.cases[idx] = { ...state.cases[idx], ...casePatch };
     if (typeof answer === "string" && answer.trim()) {
       state.answers[state.cases[idx].id] = answer.trim().toLowerCase();
@@ -286,10 +355,22 @@ export async function action({ request }: { request: Request }) {
     if (!inp?.judul?.trim() || !inp?.answer?.trim()) {
       return json({ error: "Judul dan Flag wajib diisi" }, { status: 400 });
     }
+    const wave =
+      typeof inp.wave === "number" && state.waves.includes(inp.wave) ? inp.wave : state.waves[0];
+    if (wave === state.finalWave) {
+      const countInFinal = state.cases.filter((c) => c.wave === state.finalWave).length;
+      if (countInFinal >= FINAL_WAVE_MAX_CASES) {
+        return json(
+          { error: `Wave Final (Wave ${state.finalWave}) maksimal hanya ${FINAL_WAVE_MAX_CASES} soal!` },
+          { status: 400 }
+        );
+      }
+    }
+
     const nextId = state.cases.reduce((m, c) => Math.max(m, c.id), 0) + 1;
-    const wave: 1 | 2 = inp.wave === 2 ? 2 : 1;
     const showStory = inp.showStory !== false;
     const showClue = inp.showClue !== false;
+    const isFinal = wave === state.finalWave;
     const briefingLines = inp.briefingText?.trim()
       ? inp.briefingText.split("\n").map((l) => l.trim()).filter(Boolean)
       : [
@@ -300,16 +381,16 @@ export async function action({ request }: { request: Request }) {
     const newCase: CaseItem = {
       id: nextId,
       wave,
-      firstBloodCloses: Boolean(inp.firstBloodCloses),
+      firstBloodCloses: inp.firstBloodCloses !== undefined ? Boolean(inp.firstBloodCloses) : isFinal,
       showStory,
       showClue,
       points: Number.isFinite(inp.points) && (inp.points ?? 0) > 0 ? Number(inp.points) : 150,
       stage: `KASUS ${String(nextId).padStart(2, "0")}`,
       kategori: (inp.kategori ?? "INVESTIGASI").trim().toUpperCase(),
-      stars: wave === 2 ? "★★★" : "★★☆",
-      headerBg: wave === 2 ? "bg-[#DC2626]" : "bg-[#059669]",
+      stars: isFinal ? "★★★" : "★★☆",
+      headerBg: isFinal ? "bg-[#DC2626]" : "bg-[#059669]",
       headerText: "text-white",
-      accentBg: wave === 2 ? "bg-[#FEE2E2]" : "bg-[#D1FAE5]",
+      accentBg: isFinal ? "bg-[#FEE2E2]" : "bg-[#D1FAE5]",
       judul: inp.judul.trim(),
       cerita: inp.cerita?.trim() || "Periksa barang bukti dan temukan kode rahasia SIJA{...}.",
       briefingPiksel: briefingLines,
