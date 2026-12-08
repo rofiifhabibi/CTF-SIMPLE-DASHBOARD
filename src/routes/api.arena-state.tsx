@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { json } from "@/lib/server/http";
+import { CASES as DEFAULT_CASES, type CaseItem } from "@/misteri-screens/cases-data";
 
 export interface SolveRecord {
   caseId: number;
@@ -37,18 +38,17 @@ export interface ArenaState {
   waveStartedAt: string;
   solves: SolveRecord[];
   closedCases: Record<number, ClosedCaseInfo>;
+  cases: CaseItem[];
+  answers: Record<number, string>;
 }
 
-const CASE_META: Record<
-  number,
-  { wave: 1 | 2; answer: string; points: number; firstBloodCloses: boolean }
-> = {
-  1: { wave: 1, answer: "sija{braga_jam_1603}", points: 100, firstBloodCloses: false },
-  2: { wave: 1, answer: "sija{dito_0215}", points: 100, firstBloodCloses: false },
-  3: { wave: 1, answer: "sija{kode_web_404}", points: 150, firstBloodCloses: false },
-  4: { wave: 2, answer: "sija{dalang_lapis_dua}", points: 250, firstBloodCloses: true },
-  5: { wave: 2, answer: "sija{brankas_3_lapis}", points: 300, firstBloodCloses: true },
-  6: { wave: 2, answer: "sija{rekening_hantu_88}", points: 300, firstBloodCloses: true },
+const DEFAULT_ANSWERS: Record<number, string> = {
+  1: "sija{braga_jam_1603}",
+  2: "sija{dito_0215}",
+  3: "sija{kode_web_404}",
+  4: "sija{dalang_lapis_dua}",
+  5: "sija{brankas_3_lapis}",
+  6: "sija{rekening_hantu_88}",
 };
 
 const FIRST_BLOOD_BONUS = 50;
@@ -61,10 +61,20 @@ function formatDuration(sec: number): string {
   return `${mins}m ${secs}d`;
 }
 
+function cloneDefaultCases(): CaseItem[] {
+  return DEFAULT_CASES.map((c) => ({
+    ...c,
+    showStory: c.showStory !== false,
+    showClue: c.showClue !== false,
+    briefingPiksel: [...c.briefingPiksel],
+  }));
+}
+
 async function readState(): Promise<ArenaState> {
   try {
     const raw = await fs.readFile(STATE_FILE, "utf8");
     const parsed = JSON.parse(raw) as Partial<ArenaState>;
+    const hasCases = Array.isArray(parsed.cases) && parsed.cases.length > 0;
     return {
       activeWave: parsed.activeWave === 2 ? 2 : 1,
       waveStartedAt:
@@ -76,6 +86,11 @@ async function readState(): Promise<ArenaState> {
         parsed.closedCases && typeof parsed.closedCases === "object"
           ? parsed.closedCases
           : {},
+      cases: hasCases ? (parsed.cases as CaseItem[]) : cloneDefaultCases(),
+      answers:
+        parsed.answers && typeof parsed.answers === "object" && Object.keys(parsed.answers).length > 0
+          ? (parsed.answers as Record<number, string>)
+          : { ...DEFAULT_ANSWERS },
     };
   } catch {
     return {
@@ -83,6 +98,8 @@ async function readState(): Promise<ArenaState> {
       waveStartedAt: new Date().toISOString(),
       solves: [],
       closedCases: {},
+      cases: cloneDefaultCases(),
+      answers: { ...DEFAULT_ANSWERS },
     };
   }
 }
@@ -150,13 +167,19 @@ function buildLeaderboard(solves: SolveRecord[]): LeaderboardEntry[] {
     }));
 }
 
-function publicPayload(state: ArenaState, includeLeaderboard = false) {
+function publicPayload(state: ArenaState, isAdmin = false) {
   return {
     activeWave: state.activeWave,
     waveStartedAt: state.waveStartedAt,
     solves: state.solves,
     closedCases: state.closedCases,
-    ...(includeLeaderboard ? { leaderboard: buildLeaderboard(state.solves) } : {}),
+    cases: state.cases,
+    ...(isAdmin
+      ? {
+          leaderboard: buildLeaderboard(state.solves),
+          answers: state.answers,
+        }
+      : {}),
   };
 }
 
@@ -178,14 +201,44 @@ export async function action({ request }: { request: Request }) {
     playerName?: string;
     avatarName?: string;
     flag?: string;
+    patch?: Partial<CaseItem> & { answer?: string };
+    input?: {
+      judul?: string;
+      kategori?: string;
+      cerita?: string;
+      points?: number;
+      wave?: 1 | 2;
+      firstBloodCloses?: boolean;
+      showStory?: boolean;
+      showClue?: boolean;
+      briefingText?: string;
+      clue?: string;
+      fileBukti?: string;
+      isiAmplop?: string;
+      downloadUrl?: string;
+      openUrl?: string;
+      previewImageUrl?: string;
+      answer?: string;
+    };
   };
 
   const state = await readState();
+  const adminActions = new Set([
+    "set_wave",
+    "reset_all",
+    "move_wave",
+    "update_case",
+    "create_case",
+    "delete_case",
+  ]);
 
-  if (body.action === "set_wave") {
+  if (body.action && adminActions.has(body.action)) {
     if (!(await requireAdmin(request))) {
       return json({ error: "Akses admin diperlukan" }, { status: 401 });
     }
+  }
+
+  if (body.action === "set_wave") {
     if (body.wave !== 1 && body.wave !== 2) {
       return json({ error: "Wave tidak valid" }, { status: 400 });
     }
@@ -196,23 +249,99 @@ export async function action({ request }: { request: Request }) {
   }
 
   if (body.action === "reset_all") {
-    if (!(await requireAdmin(request))) {
-      return json({ error: "Akses admin diperlukan" }, { status: 401 });
+    state.activeWave = 1;
+    state.waveStartedAt = new Date().toISOString();
+    state.solves = [];
+    state.closedCases = {};
+    await writeState(state);
+    return json({ ok: true, state: publicPayload(state, true) });
+  }
+
+  if (body.action === "move_wave") {
+    const targetCase = state.cases.find((c) => c.id === body.caseId);
+    if (!targetCase || (body.wave !== 1 && body.wave !== 2)) {
+      return json({ error: "Kasus atau wave tidak valid" }, { status: 400 });
     }
-    const fresh: ArenaState = {
-      activeWave: 1,
-      waveStartedAt: new Date().toISOString(),
-      solves: [],
-      closedCases: {},
+    targetCase.wave = body.wave;
+    await writeState(state);
+    return json({ ok: true, state: publicPayload(state, true) });
+  }
+
+  if (body.action === "update_case") {
+    const idx = state.cases.findIndex((c) => c.id === body.caseId);
+    if (idx === -1 || !body.patch) {
+      return json({ error: "Kasus tidak ditemukan" }, { status: 404 });
+    }
+    const { answer, ...casePatch } = body.patch;
+    state.cases[idx] = { ...state.cases[idx], ...casePatch };
+    if (typeof answer === "string" && answer.trim()) {
+      state.answers[state.cases[idx].id] = answer.trim().toLowerCase();
+    }
+    await writeState(state);
+    return json({ ok: true, state: publicPayload(state, true) });
+  }
+
+  if (body.action === "create_case") {
+    const inp = body.input;
+    if (!inp?.judul?.trim() || !inp?.answer?.trim()) {
+      return json({ error: "Judul dan Flag wajib diisi" }, { status: 400 });
+    }
+    const nextId = state.cases.reduce((m, c) => Math.max(m, c.id), 0) + 1;
+    const wave: 1 | 2 = inp.wave === 2 ? 2 : 1;
+    const showStory = inp.showStory !== false;
+    const showClue = inp.showClue !== false;
+    const briefingLines = inp.briefingText?.trim()
+      ? inp.briefingText.split("\n").map((l) => l.trim()).filter(Boolean)
+      : [
+          `"Perhatian, Detektif! Ada kasus baru: ${inp.judul.trim()}."`,
+          `"Periksa barang bukti dengan teliti dan temukan kode rahasianya!"`,
+        ];
+
+    const newCase: CaseItem = {
+      id: nextId,
+      wave,
+      firstBloodCloses: Boolean(inp.firstBloodCloses),
+      showStory,
+      showClue,
+      points: Number.isFinite(inp.points) && (inp.points ?? 0) > 0 ? Number(inp.points) : 150,
+      stage: `KASUS ${String(nextId).padStart(2, "0")}`,
+      kategori: (inp.kategori ?? "INVESTIGASI").trim().toUpperCase(),
+      stars: wave === 2 ? "★★★" : "★★☆",
+      headerBg: wave === 2 ? "bg-[#DC2626]" : "bg-[#059669]",
+      headerText: "text-white",
+      accentBg: wave === 2 ? "bg-[#FEE2E2]" : "bg-[#D1FAE5]",
+      judul: inp.judul.trim(),
+      cerita: inp.cerita?.trim() || "Periksa barang bukti dan temukan kode rahasia SIJA{...}.",
+      briefingPiksel: briefingLines,
+      fileBukti: inp.fileBukti?.trim() || "barang_bukti.txt",
+      isiAmplop: inp.isiAmplop?.trim() || "Periksa berkas barang bukti yang dilampirkan.",
+      downloadUrl: inp.downloadUrl || undefined,
+      openUrl: inp.openUrl || undefined,
+      previewImageUrl: inp.previewImageUrl || undefined,
+      clue: inp.clue?.trim() || undefined,
     };
-    await writeState(fresh);
-    return json({ ok: true, state: publicPayload(fresh, true) });
+
+    state.cases.push(newCase);
+    state.answers[nextId] = inp.answer.trim().toLowerCase();
+    await writeState(state);
+    return json({ ok: true, state: publicPayload(state, true) });
+  }
+
+  if (body.action === "delete_case") {
+    state.cases = state.cases.filter((c) => c.id !== body.caseId);
+    if (typeof body.caseId === "number") {
+      delete state.answers[body.caseId];
+      delete state.closedCases[body.caseId];
+    }
+    await writeState(state);
+    return json({ ok: true, state: publicPayload(state, true) });
   }
 
   if (body.action === "solve") {
     const caseId = body.caseId;
-    const meta = typeof caseId === "number" ? CASE_META[caseId] : undefined;
-    if (!meta || typeof caseId !== "number") {
+    const caseItem = state.cases.find((c) => c.id === caseId);
+    const expectedAnswer = typeof caseId === "number" ? state.answers[caseId] : undefined;
+    if (!caseItem || !expectedAnswer || typeof caseId !== "number") {
       return json({ ok: false, error: "Kasus tidak ditemukan" }, { status: 400 });
     }
 
@@ -220,17 +349,17 @@ export async function action({ request }: { request: Request }) {
     const avatarName = (body.avatarName ?? "Detektif Rambut Ungu").trim();
     const submitted = (body.flag ?? "").trim().toLowerCase();
 
-    if (meta.firstBloodCloses && state.closedCases[caseId]) {
+    if (caseItem.firstBloodCloses && state.closedCases[caseId]) {
       const closed = state.closedCases[caseId];
       return json({
         ok: false,
         closed: true,
         message: `Terlambat! Kasus ini sudah ditutup (First Blood oleh ${closed.winnerName}).`,
-        state: publicPayload(state),
+        state: publicPayload(state, false),
       });
     }
 
-    if (submitted !== meta.answer) {
+    if (submitted !== expectedAnswer) {
       return json({
         ok: false,
         message: "Kode belum tepat! Coba periksa kembali barang bukti.",
@@ -246,7 +375,7 @@ export async function action({ request }: { request: Request }) {
         alreadySolved: true,
         isFirstBlood: false,
         message: "Kamu sudah memecahkan kasus ini sebelumnya.",
-        state: publicPayload(state),
+        state: publicPayload(state, false),
       });
     }
 
@@ -256,7 +385,7 @@ export async function action({ request }: { request: Request }) {
       Math.floor((Date.now() - Date.parse(state.waveStartedAt)) / 1000)
     );
     const waktu = formatDuration(elapsedSec);
-    const points = meta.points + (isFirstBlood ? FIRST_BLOOD_BONUS : 0);
+    const points = caseItem.points + (isFirstBlood ? FIRST_BLOOD_BONUS : 0);
     const solvedAt = new Date().toISOString();
 
     state.solves.push({
@@ -270,7 +399,7 @@ export async function action({ request }: { request: Request }) {
       isFirstBlood,
     });
 
-    if (meta.firstBloodCloses) {
+    if (caseItem.firstBloodCloses) {
       state.closedCases[caseId] = {
         winnerName: playerName,
         waktu,
@@ -284,8 +413,8 @@ export async function action({ request }: { request: Request }) {
       isFirstBlood,
       points,
       waktu,
-      closedNow: meta.firstBloodCloses,
-      state: publicPayload(state),
+      closedNow: Boolean(caseItem.firstBloodCloses),
+      state: publicPayload(state, false),
     });
   }
 

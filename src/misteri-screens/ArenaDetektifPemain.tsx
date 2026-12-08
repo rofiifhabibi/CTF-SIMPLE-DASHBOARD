@@ -36,8 +36,9 @@ export function ArenaDetektifPemain() {
   const [namaPemain, setNamaPemain] = useState("Detektif_Dina");
   const [avatarName, setAvatarName] = useState("Detektif Rambut Ungu");
 
-  // State wave, solves & closedCases dari server
+  // State wave, cases, solves & closedCases dari server
   const [activeWave, setActiveWave] = useState<1 | 2>(1);
+  const [casesList, setCasesList] = useState<CaseItem[]>(CASES);
   const [solves, setSolves] = useState<SolveRecord[]>([]);
   const [closedCases, setClosedCases] = useState<Record<number, ClosedCaseInfo>>({});
   const prevWaveRef = useRef<number | null>(null);
@@ -75,6 +76,7 @@ export function ArenaDetektifPemain() {
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as {
           activeWave?: 1 | 2;
+          cases?: CaseItem[];
           solves?: SolveRecord[];
           closedCases?: Record<number, ClosedCaseInfo>;
         };
@@ -85,6 +87,9 @@ export function ArenaDetektifPemain() {
         }
         prevWaveRef.current = nextWave;
         setActiveWave(nextWave);
+        if (Array.isArray(data.cases) && data.cases.length > 0) {
+          setCasesList(data.cases);
+        }
         setSolves(data.solves ?? []);
         setClosedCases(data.closedCases ?? {});
       } catch {
@@ -119,10 +124,12 @@ export function ArenaDetektifPemain() {
 
   function bukaKasus(c: CaseItem) {
     void unlockAudio();
-    playTalkBlip();
+    const useStory = c.showStory !== false && c.briefingPiksel.length > 0;
+    if (useStory) playTalkBlip();
+    else playClick();
     setActiveCaseId(c.id);
     setStoryStep(0);
-    setStoryDone(false);
+    setStoryDone(!useStory);
     setAmplopTerbuka(false);
     setKodeInput("");
     setFeedback(null);
@@ -224,7 +231,7 @@ export function ArenaDetektifPemain() {
   }
 
   const activeAvatar = AVATARS.find((a) => a.name === avatarName) ?? AVATARS[3];
-  const activeCase = CASES.find((c) => c.id === activeCaseId) ?? null;
+  const activeCase = casesList.find((c) => c.id === activeCaseId) ?? null;
   const activeCaseClosed = activeCase ? closedCases[activeCase.id] : undefined;
   const normalizedPlayer = namaPemain.trim().toUpperCase();
   const activeCaseSolvedByMe = activeCase
@@ -233,7 +240,7 @@ export function ArenaDetektifPemain() {
   const currentStoryLine = activeCase ? activeCase.briefingPiksel[storyStep] ?? "" : "";
   const isTalking = Boolean(activeCase && !storyDone && typedChars < currentStoryLine.length);
 
-  const visibleCases = CASES.filter((c) => c.wave === activeWave);
+  const visibleCases = casesList.filter((c) => c.wave === activeWave);
 
   useEffect(() => {
     if (!activeCase || storyDone) {
@@ -637,17 +644,19 @@ export function ArenaDetektifPemain() {
                     <p className="font-body text-sm text-[#27272A] leading-relaxed">
                       {activeCase.cerita}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playTalkBlip();
-                        setStoryStep(0);
-                        setStoryDone(false);
-                      }}
-                      className="shrink-0 font-label text-[9px] bg-[#18181B] text-arcade-yellow px-2.5 py-1.5 rounded-lg cursor-pointer hover:opacity-90"
-                    >
-                      Dengar Cerita Piksel
-                    </button>
+                    {activeCase.showStory !== false && activeCase.briefingPiksel.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playTalkBlip();
+                          setStoryStep(0);
+                          setStoryDone(false);
+                        }}
+                        className="shrink-0 font-label text-[9px] bg-[#18181B] text-arcade-yellow px-2.5 py-1.5 rounded-lg cursor-pointer hover:opacity-90"
+                      >
+                        Dengar Cerita Piksel
+                      </button>
+                    )}
                   </div>
 
                   {/* Tombol Buka Amplop Bukti */}
@@ -708,7 +717,7 @@ export function ArenaDetektifPemain() {
                 </>
               )}
 
-              {activeCase.clue && (
+              {activeCase.showClue !== false && activeCase.clue && (
                 <div className="bg-clue-butter text-[#18181B] border-2 border-dashed border-[#18181B] rounded-xl p-4 flex items-start gap-3">
                   <svg className="w-6 h-6 shrink-0 mt-0.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <rect x="5" y="1" width="6" height="2" fill="#FACC15" />

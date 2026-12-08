@@ -2,6 +2,8 @@ export interface CaseItem {
   id: number;
   wave: 1 | 2;
   firstBloodCloses?: boolean;
+  showStory?: boolean;
+  showClue?: boolean;
   points: number;
   stage: string;
   kategori: string;

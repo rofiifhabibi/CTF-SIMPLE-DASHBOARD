@@ -10,6 +10,8 @@ export default [
 
   // ---------- API (backend, tidak mengubah tampilan) ----------
   route("api/arena-state", "routes/api.arena-state.tsx"),
+  route("api/arena-upload", "routes/api.arena-upload.tsx"),
+  route("api/arena-upload/:name", "routes/api.arena-upload.$name.tsx"),
   route("api/session", "routes/api.session.tsx"),
   route("api/feed", "routes/api.feed.tsx"),
   route("api/challenges", "routes/api.challenges.tsx"),

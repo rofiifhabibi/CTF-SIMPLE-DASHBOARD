@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CASES } from "./cases-data";
+import { CASES as DEFAULT_CASES, type CaseItem } from "./cases-data";
 
 interface SolveRecord {
   caseId: number;
@@ -28,7 +28,48 @@ interface LeaderboardEntry {
   totalWaktu: string;
 }
 
-/* Layar Admin: JEJAK DETEKTIF — Ruang Kontrol Admin (Dengan Password) */
+interface CaseFormState {
+  mode: "create" | "edit";
+  caseId?: number;
+  judul: string;
+  kategori: string;
+  cerita: string;
+  points: number;
+  wave: 1 | 2;
+  firstBloodCloses: boolean;
+  showStory: boolean;
+  showClue: boolean;
+  briefingText: string;
+  clue: string;
+  fileBukti: string;
+  isiAmplop: string;
+  downloadUrl: string;
+  openUrl: string;
+  previewImageUrl: string;
+  answer: string;
+}
+
+const EMPTY_FORM: CaseFormState = {
+  mode: "create",
+  judul: "",
+  kategori: "INVESTIGASI",
+  cerita: "",
+  points: 150,
+  wave: 1,
+  firstBloodCloses: false,
+  showStory: true,
+  showClue: true,
+  briefingText: "",
+  clue: "",
+  fileBukti: "barang_bukti.txt",
+  isiAmplop: "",
+  downloadUrl: "",
+  openUrl: "",
+  previewImageUrl: "",
+  answer: "SIJA{}",
+};
+
+/* Layar Admin: JEJAK DETEKTIF — Ruang Kontrol Admin */
 export function RuangKontrolAdmin() {
   const [authChecking, setAuthChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -40,11 +81,17 @@ export function RuangKontrolAdmin() {
   const [bannerPemenang, setBannerPemenang] = useState(false);
   const [latestWinnerName, setLatestWinnerName] = useState<string | null>(null);
   const [activeWave, setActiveWave] = useState<1 | 2>(1);
+  const [casesList, setCasesList] = useState<CaseItem[]>(DEFAULT_CASES);
+  const [answers, setAnswers] = useState<Record<number, string>>({});
   const [solves, setSolves] = useState<SolveRecord[]>([]);
   const [closedCases, setClosedCases] = useState<Record<number, ClosedCaseInfo>>({});
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [infoStatus, setInfoStatus] = useState<string | null>(null);
   const prevSolveCountRef = useRef<number | null>(null);
+
+  const [formModal, setFormModal] = useState<CaseFormState | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [savingForm, setSavingForm] = useState(false);
 
   function bunyikanSirine() {
     if (!sirineAktif) return;
@@ -68,6 +115,22 @@ export function RuangKontrolAdmin() {
     } catch {
       /* ignore */
     }
+  }
+
+  function applyServerState(data: {
+    activeWave?: 1 | 2;
+    cases?: CaseItem[];
+    answers?: Record<number, string>;
+    solves?: SolveRecord[];
+    closedCases?: Record<number, ClosedCaseInfo>;
+    leaderboard?: LeaderboardEntry[];
+  }) {
+    setActiveWave(data.activeWave === 2 ? 2 : 1);
+    if (Array.isArray(data.cases)) setCasesList(data.cases);
+    if (data.answers) setAnswers(data.answers);
+    if (data.solves) setSolves(data.solves);
+    if (data.closedCases) setClosedCases(data.closedCases);
+    if (data.leaderboard) setLeaderboard(data.leaderboard);
   }
 
   useEffect(() => {
@@ -100,6 +163,8 @@ export function RuangKontrolAdmin() {
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as {
           activeWave?: 1 | 2;
+          cases?: CaseItem[];
+          answers?: Record<number, string>;
           solves?: SolveRecord[];
           closedCases?: Record<number, ClosedCaseInfo>;
           leaderboard?: LeaderboardEntry[];
@@ -112,17 +177,14 @@ export function RuangKontrolAdmin() {
           setBannerPemenang(true);
         }
         prevSolveCountRef.current = nextSolves.length;
-        setActiveWave(data.activeWave === 2 ? 2 : 1);
-        setSolves(nextSolves);
-        setClosedCases(data.closedCases ?? {});
-        setLeaderboard(data.leaderboard ?? []);
+        applyServerState(data);
       } catch {
         /* abaikan error polling sementara */
       }
     }
 
     void pollState();
-    const timer = window.setInterval(() => void pollState(), 1800);
+    const timer = window.setInterval(() => void pollState(), 2000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
@@ -159,55 +221,215 @@ export function RuangKontrolAdmin() {
     setIsAdmin(false);
   }
 
-  async function pilihWave(wave: 1 | 2) {
+  async function postAdminAction(payload: Record<string, unknown>, successMsg?: string) {
     try {
       const res = await fetch("/api/arena-state", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "set_wave", wave }),
+        body: JSON.stringify(payload),
       });
       if (res.status === 401) {
         setIsAdmin(false);
-        return;
+        return false;
       }
-      if (res.ok) {
-        setActiveWave(wave);
-        setBannerPemenang(false);
-        setInfoStatus(
-          wave === 1
-            ? "Wave 1 (Pemanasan) aktif! Semua pemain melihat Kasus 01–03."
-            : "Wave 2 (Final First Blood) aktif! Kasus 04–06 langsung ditutup begitu ada 1 pemenang."
-        );
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        state?: Parameters<typeof applyServerState>[0];
+      };
+      if (data.ok && data.state) {
+        applyServerState(data.state);
+        if (successMsg) setInfoStatus(successMsg);
+        return true;
       }
+      setInfoStatus(data.error ?? "Aksi gagal.");
+      return false;
     } catch {
-      setInfoStatus("Gagal mengubah wave. Pastikan server berjalan.");
+      setInfoStatus("Gagal terhubung ke server.");
+      return false;
     }
   }
 
+  async function pilihWave(wave: 1 | 2) {
+    const ok = await postAdminAction(
+      { action: "set_wave", wave },
+      wave === 1
+        ? "Wave 1 aktif di layar pemain."
+        : "Wave 2 aktif di layar pemain."
+    );
+    if (ok) setBannerPemenang(false);
+  }
+
   async function resetGame() {
+    const ok = await postAdminAction(
+      { action: "reset_all" },
+      "Semua solve, ranking, dan status First Blood berhasil direset!"
+    );
+    if (ok) {
+      setBannerPemenang(false);
+      setLatestWinnerName(null);
+      prevSolveCountRef.current = 0;
+    }
+  }
+
+  async function pindahWaveSoal(c: CaseItem, wave: 1 | 2) {
+    if (c.wave === wave) return;
+    await postAdminAction(
+      { action: "move_wave", caseId: c.id, wave },
+      `${c.stage} (${c.judul}) dipindah ke Wave ${wave}.`
+    );
+  }
+
+  async function toggleCaseField(
+    c: CaseItem,
+    field: "showStory" | "showClue" | "firstBloodCloses",
+    nextVal: boolean
+  ) {
+    await postAdminAction(
+      { action: "update_case", caseId: c.id, patch: { [field]: nextVal } },
+      `Pengaturan ${c.stage} berhasil diperbarui.`
+    );
+  }
+
+  function openCreateModal() {
+    setFormModal({ ...EMPTY_FORM, wave: activeWave });
+  }
+
+  function openEditModal(c: CaseItem) {
+    setFormModal({
+      mode: "edit",
+      caseId: c.id,
+      judul: c.judul,
+      kategori: c.kategori,
+      cerita: c.cerita,
+      points: c.points,
+      wave: c.wave,
+      firstBloodCloses: Boolean(c.firstBloodCloses),
+      showStory: c.showStory !== false,
+      showClue: c.showClue !== false,
+      briefingText: c.briefingPiksel.join("\n"),
+      clue: c.clue ?? "",
+      fileBukti: c.fileBukti,
+      isiAmplop: c.isiAmplop,
+      downloadUrl: c.downloadUrl ?? "",
+      openUrl: c.openUrl ?? "",
+      previewImageUrl: c.previewImageUrl ?? "",
+      answer: answers[c.id] ?? "",
+    });
+  }
+
+  async function handleFileUpload(file: File | undefined) {
+    if (!file || !formModal) return;
+    setUploadingFile(true);
     try {
-      const res = await fetch("/api/arena-state", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "reset_all" }),
-      });
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/arena-upload", { method: "POST", body: fd });
       if (res.status === 401) {
         setIsAdmin(false);
         return;
       }
-      if (res.ok) {
-        setActiveWave(1);
-        setSolves([]);
-        setClosedCases({});
-        setLeaderboard([]);
-        setBannerPemenang(false);
-        setLatestWinnerName(null);
-        prevSolveCountRef.current = 0;
-        setInfoStatus("Semua wave, ranking, dan status First Blood berhasil direset!");
+      const data = (await res.json()) as {
+        ok?: boolean;
+        filename?: string;
+        url?: string;
+        isImage?: boolean;
+        error?: string;
+      };
+      if (data.ok && data.url && data.filename) {
+        setFormModal((prev) =>
+          prev
+            ? {
+                ...prev,
+                fileBukti: data.filename!,
+                downloadUrl: data.url!,
+                openUrl: data.isImage ? "" : data.url!,
+                previewImageUrl: data.isImage ? data.url! : "",
+              }
+            : prev
+        );
+        setInfoStatus(`File "${data.filename}" berhasil diupload!`);
+      } else {
+        setInfoStatus(data.error ?? "Upload file gagal.");
       }
     } catch {
-      setInfoStatus("Gagal mereset game.");
+      setInfoStatus("Gagal mengupload file.");
+    } finally {
+      setUploadingFile(false);
     }
+  }
+
+  async function saveFormModal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!formModal || savingForm) return;
+    setSavingForm(true);
+    try {
+      if (formModal.mode === "create") {
+        const ok = await postAdminAction(
+          {
+            action: "create_case",
+            input: {
+              judul: formModal.judul,
+              kategori: formModal.kategori,
+              cerita: formModal.cerita,
+              points: formModal.points,
+              wave: formModal.wave,
+              firstBloodCloses: formModal.firstBloodCloses,
+              showStory: formModal.showStory,
+              showClue: formModal.showClue,
+              briefingText: formModal.briefingText,
+              clue: formModal.clue,
+              fileBukti: formModal.fileBukti,
+              isiAmplop: formModal.isiAmplop,
+              downloadUrl: formModal.downloadUrl,
+              openUrl: formModal.openUrl,
+              previewImageUrl: formModal.previewImageUrl,
+              answer: formModal.answer,
+            },
+          },
+          `Soal baru "${formModal.judul}" ditambahkan ke Wave ${formModal.wave}!`
+        );
+        if (ok) setFormModal(null);
+      } else if (formModal.caseId) {
+        const briefingLines = formModal.briefingText
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean);
+        const ok = await postAdminAction(
+          {
+            action: "update_case",
+            caseId: formModal.caseId,
+            patch: {
+              judul: formModal.judul.trim(),
+              kategori: formModal.kategori.trim().toUpperCase(),
+              cerita: formModal.cerita.trim(),
+              points: Number(formModal.points) || 100,
+              wave: formModal.wave,
+              firstBloodCloses: formModal.firstBloodCloses,
+              showStory: formModal.showStory,
+              showClue: formModal.showClue,
+              briefingPiksel: briefingLines,
+              clue: formModal.clue.trim() || undefined,
+              fileBukti: formModal.fileBukti.trim(),
+              isiAmplop: formModal.isiAmplop,
+              downloadUrl: formModal.downloadUrl || undefined,
+              openUrl: formModal.openUrl || undefined,
+              previewImageUrl: formModal.previewImageUrl || undefined,
+              ...(formModal.answer.trim() ? { answer: formModal.answer.trim() } : {}),
+            },
+          },
+          `Soal "${formModal.judul}" berhasil diperbarui!`
+        );
+        if (ok) setFormModal(null);
+      }
+    } finally {
+      setSavingForm(false);
+    }
+  }
+
+  async function hapusSoal(c: CaseItem) {
+    if (!window.confirm(`Hapus ${c.stage} (${c.judul})?`)) return;
+    await postAdminAction({ action: "delete_case", caseId: c.id }, `${c.stage} dihapus.`);
   }
 
   if (authChecking) {
@@ -308,22 +530,31 @@ export function RuangKontrolAdmin() {
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
               <div>
                 <h2 className="font-title text-lg font-extrabold text-[#18181B]">
-                  Kontrol Wave Live
+                  Kontrol Wave &amp; Soal
                 </h2>
                 <p className="font-body text-sm font-bold text-[#52525B] mt-1">
-                  Wave 1 langsung tampil saat awal (mode pemanasan). Pindah ke Wave 2 untuk 3 soal terakhir mode First Blood (langsung tutup setelah 1 pemenang).
+                  Atur wave yang sedang tampil di layar pemain, tambah soal, upload bukti, atau pindahkan soal antar wave.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setSirineAktif((v) => !v)}
-                className={[
-                  "arcade-btn-3d px-4 py-2 font-label text-[10px] cursor-pointer shrink-0",
-                  sirineAktif ? "bg-arcade-emerald text-[#18181B]" : "bg-surface-muted text-on-surface-muted",
-                ].join(" ")}
-              >
-                SIRINE: {sirineAktif ? "ON" : "OFF"}
-              </button>
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="arcade-btn-3d bg-stage-purple text-white px-4 py-2 font-label text-[10px] cursor-pointer"
+                >
+                  + TAMBAH SOAL &amp; UPLOAD
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSirineAktif((v) => !v)}
+                  className={[
+                    "arcade-btn-3d px-4 py-2 font-label text-[10px] cursor-pointer",
+                    sirineAktif ? "bg-arcade-emerald text-[#18181B]" : "bg-surface-muted text-on-surface-muted",
+                  ].join(" ")}
+                >
+                  SIRINE: {sirineAktif ? "ON" : "OFF"}
+                </button>
+              </div>
             </div>
 
             {infoStatus && (
@@ -343,7 +574,9 @@ export function RuangKontrolAdmin() {
                 ].join(" ")}
               >
                 <span>{activeWave === 1 ? "● WAVE 1 AKTIF" : "AKTIFKAN WAVE 1"}</span>
-                <span className="font-body text-[11px] font-bold opacity-85">Kasus 01–03 (Warmup)</span>
+                <span className="font-body text-[11px] font-bold opacity-85">
+                  {casesList.filter((c) => c.wave === 1).length} Soal
+                </span>
               </button>
 
               <button
@@ -355,7 +588,9 @@ export function RuangKontrolAdmin() {
                 ].join(" ")}
               >
                 <span>{activeWave === 2 ? "● WAVE 2 AKTIF" : "AKTIFKAN WAVE 2"}</span>
-                <span className="font-body text-[11px] font-bold opacity-85">Kasus 04–06 (First Blood = Close)</span>
+                <span className="font-body text-[11px] font-bold opacity-85">
+                  {casesList.filter((c) => c.wave === 2).length} Soal
+                </span>
               </button>
 
               <button
@@ -387,36 +622,121 @@ export function RuangKontrolAdmin() {
             </section>
           )}
 
-          {/* 4. STATUS KASUS (WAVE 1 & WAVE 2) */}
+          {/* 4. KELOLA & PINDAH WAVE SOAL */}
           <section className="arcade-box bg-white p-6 flex flex-col gap-4">
             <h2 className="font-headline text-base text-[#18181B]">
-              STATUS SEMUA KASUS ({CASES.length} SOAL)
+              KELOLA SOAL &amp; PINDAH WAVE ({casesList.length} SOAL)
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {CASES.map((c) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {casesList.map((c) => {
                 const caseSolves = solves.filter((s) => s.caseId === c.id);
                 const closed = closedCases[c.id];
+                const storyOn = c.showStory !== false;
+                const clueOn = c.showClue !== false;
+                const fbOn = Boolean(c.firstBloodCloses);
+
                 return (
-                  <div key={c.id} className="border-2 border-[#18181B] rounded-xl p-4 bg-[#FAF7F0] flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-label text-[9px] bg-[#18181B] text-arcade-yellow px-2 py-0.5 rounded">
-                        WAVE {c.wave} • {c.stage}
-                      </span>
-                      <span className="font-mono text-xs font-bold">{c.points} PTS</span>
-                    </div>
-                    <h3 className="font-title font-extrabold text-base">{c.judul}</h3>
-                    <div className="text-xs font-body text-[#52525B]">
-                      {c.firstBloodCloses ? (
-                        closed ? (
-                          <span className="font-bold text-arcade-red">
-                            DITUTUP — First Blood: {closed.winnerName} ({closed.waktu})
-                          </span>
+                  <div key={c.id} className="border-2 border-[#18181B] rounded-xl p-4 bg-[#FAF7F0] flex flex-col gap-3 justify-between">
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-label text-[9px] bg-[#18181B] text-arcade-yellow px-2 py-0.5 rounded">
+                          {c.stage} • {c.kategori}
+                        </span>
+                        <span className="font-mono text-xs font-bold">{c.points} PTS</span>
+                      </div>
+                      <h3 className="font-title font-extrabold text-base">{c.judul}</h3>
+                      <div className="text-xs font-body text-[#52525B]">
+                        File: <span className="font-mono font-bold text-[#18181B]">{c.fileBukti}</span>
+                        {" • "}
+                        {fbOn ? (
+                          closed ? (
+                            <span className="font-bold text-arcade-red">
+                              DITUTUP ({closed.winnerName})
+                            </span>
+                          ) : (
+                            <span className="font-bold text-[#059669]">First Blood = Close</span>
+                          )
                         ) : (
-                          <span className="font-bold text-[#059669]">TERBUKA (First Blood = Close)</span>
-                        )
-                      ) : (
-                        <span>Total Solve: {caseSolves.length} detektif</span>
-                      )}
+                          <span>Solve: {caseSolves.length}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Pindah Wave */}
+                    <div className="flex items-center gap-1.5 pt-2 border-t border-dashed border-[#D4D4D8]">
+                      <span className="font-label text-[8px] text-[#52525B] mr-1">WAVE:</span>
+                      <button
+                        type="button"
+                        onClick={() => void pindahWaveSoal(c, 1)}
+                        className={[
+                          "px-2.5 py-1 rounded border-2 border-[#18181B] font-label text-[9px] cursor-pointer",
+                          c.wave === 1 ? "bg-arcade-yellow text-[#18181B]" : "bg-white text-[#71717A]",
+                        ].join(" ")}
+                      >
+                        W1
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void pindahWaveSoal(c, 2)}
+                        className={[
+                          "px-2.5 py-1 rounded border-2 border-[#18181B] font-label text-[9px] cursor-pointer",
+                          c.wave === 2 ? "bg-arcade-red text-white" : "bg-white text-[#71717A]",
+                        ].join(" ")}
+                      >
+                        W2
+                      </button>
+                    </div>
+
+                    {/* Toggle Percakapan / Clue / First Blood */}
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void toggleCaseField(c, "showStory", !storyOn)}
+                        className={[
+                          "px-2 py-1 rounded border border-[#18181B] font-body text-[11px] font-bold cursor-pointer",
+                          storyOn ? "bg-victory-mint text-[#18181B]" : "bg-[#E4E4E7] text-[#52525B]",
+                        ].join(" ")}
+                      >
+                        Cerita: {storyOn ? "ON" : "OFF"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void toggleCaseField(c, "showClue", !clueOn)}
+                        className={[
+                          "px-2 py-1 rounded border border-[#18181B] font-body text-[11px] font-bold cursor-pointer",
+                          clueOn ? "bg-clue-butter text-[#18181B]" : "bg-[#E4E4E7] text-[#52525B]",
+                        ].join(" ")}
+                      >
+                        Clue: {clueOn ? "ON" : "OFF"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void toggleCaseField(c, "firstBloodCloses", !fbOn)}
+                        className={[
+                          "px-2 py-1 rounded border border-[#18181B] font-body text-[11px] font-bold cursor-pointer",
+                          fbOn ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#E4E4E7] text-[#52525B]",
+                        ].join(" ")}
+                      >
+                        FB Close: {fbOn ? "ON" : "OFF"}
+                      </button>
+                    </div>
+
+                    {/* Aksi Edit/Upload & Hapus */}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(c)}
+                        className="arcade-btn-3d flex-1 bg-white text-[#18181B] py-2 font-label text-[9px] cursor-pointer"
+                      >
+                        EDIT / UPLOAD FILE
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void hapusSoal(c)}
+                        className="arcade-btn-3d bg-arcade-red text-white px-3 py-2 font-label text-[9px] cursor-pointer"
+                      >
+                        HAPUS
+                      </button>
                     </div>
                   </div>
                 );
@@ -449,7 +769,7 @@ export function RuangKontrolAdmin() {
                       <tr key={row.playerName} className="border-b border-[#E4E4E7] font-body text-sm">
                         <td className="py-2.5 px-3 font-label text-[10px]">#{row.rank}</td>
                         <td className="py-2.5 px-3 font-title font-extrabold">{row.playerName}</td>
-                        <td className="py-2.5 px-3 font-mono">{row.totalSolved} / {CASES.length}</td>
+                        <td className="py-2.5 px-3 font-mono">{row.totalSolved} / {casesList.length}</td>
                         <td className="py-2.5 px-3 font-mono">{row.firstBloods}</td>
                         <td className="py-2.5 px-3 font-mono font-bold text-[#059669]">{row.totalWaktu}</td>
                         <td className="py-2.5 px-3 text-right font-headline text-sm">{row.totalPoints}</td>
@@ -462,6 +782,196 @@ export function RuangKontrolAdmin() {
           </section>
         </main>
       </div>
+
+      {/* MODAL TAMBAH / EDIT SOAL + UPLOAD FILE */}
+      {formModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setFormModal(null);
+          }}
+        >
+          <form
+            onSubmit={saveFormModal}
+            className="arcade-modal bg-[#FFFDF7] text-[#18181B] max-w-2xl w-full flex flex-col max-h-[90vh]"
+          >
+            <header className="bg-[#18181B] text-white px-6 py-4 flex items-center justify-between border-b-2 border-[#18181B]">
+              <h2 className="font-headline text-sm text-arcade-yellow">
+                {formModal.mode === "create" ? "TAMBAH SOAL & UPLOAD BUKTI" : `EDIT SOAL #${formModal.caseId}`}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setFormModal(null)}
+                className="arcade-btn-3d bg-arcade-red text-white px-3 py-1 font-label text-xs cursor-pointer"
+              >
+                X
+              </button>
+            </header>
+
+            <div className="p-6 flex flex-col gap-4 overflow-y-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="font-title text-xs font-extrabold">Judul Soal</span>
+                  <input
+                    required
+                    type="text"
+                    value={formModal.judul}
+                    onChange={(e) => setFormModal({ ...formModal, judul: e.target.value })}
+                    placeholder="Contoh: Misteri Arsip Lama"
+                    className="font-body text-sm bg-white border-2 border-[#18181B] px-3 py-2"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-title text-xs font-extrabold">Kategori</span>
+                  <input
+                    type="text"
+                    value={formModal.kategori}
+                    onChange={(e) => setFormModal({ ...formModal, kategori: e.target.value })}
+                    placeholder="OSINT / WEB / FORENSIK"
+                    className="font-body text-sm bg-white border-2 border-[#18181B] px-3 py-2"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="font-title text-xs font-extrabold">Flag Jawaban</span>
+                  <input
+                    required={formModal.mode === "create"}
+                    type="text"
+                    value={formModal.answer}
+                    onChange={(e) => setFormModal({ ...formModal, answer: e.target.value })}
+                    placeholder="SIJA{kode_rahasia}"
+                    className="font-mono text-sm bg-white border-2 border-[#18181B] px-3 py-2"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-title text-xs font-extrabold">Poin</span>
+                  <input
+                    type="number"
+                    min={10}
+                    value={formModal.points}
+                    onChange={(e) => setFormModal({ ...formModal, points: Number(e.target.value) })}
+                    className="font-mono text-sm bg-white border-2 border-[#18181B] px-3 py-2"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-title text-xs font-extrabold">Masuk ke Wave</span>
+                  <select
+                    value={formModal.wave}
+                    onChange={(e) => setFormModal({ ...formModal, wave: Number(e.target.value) === 2 ? 2 : 1 })}
+                    className="font-body text-sm font-bold bg-white border-2 border-[#18181B] px-3 py-2"
+                  >
+                    <option value={1}>Wave 1 (Warmup)</option>
+                    <option value={2}>Wave 2 (Final)</option>
+                  </select>
+                </label>
+              </div>
+
+              {/* Opsi Percakapan, Clue & First Blood */}
+              <div className="flex flex-wrap gap-3 bg-[#FAF7F0] border-2 border-[#18181B] rounded-xl p-3">
+                <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formModal.showStory}
+                    onChange={(e) => setFormModal({ ...formModal, showStory: e.target.checked })}
+                  />
+                  Pakai Percakapan Inspektur Piksel
+                </label>
+                <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formModal.showClue}
+                    onChange={(e) => setFormModal({ ...formModal, showClue: e.target.checked })}
+                  />
+                  Tampilkan Clue
+                </label>
+                <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formModal.firstBloodCloses}
+                    onChange={(e) => setFormModal({ ...formModal, firstBloodCloses: e.target.checked })}
+                  />
+                  First Blood Langsung Close Soal
+                </label>
+              </div>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-title text-xs font-extrabold">Deskripsi Soal</span>
+                <textarea
+                  rows={2}
+                  value={formModal.cerita}
+                  onChange={(e) => setFormModal({ ...formModal, cerita: e.target.value })}
+                  placeholder="Deskripsi singkat yang tampil di kartu soal..."
+                  className="font-body text-sm bg-white border-2 border-[#18181B] px-3 py-2"
+                />
+              </label>
+
+              {/* Upload File Barang Bukti */}
+              <div className="bg-[#FFFBEB] border-2 border-[#18181B] rounded-xl p-3.5 flex flex-col gap-2">
+                <span className="font-title text-xs font-extrabold">Upload File Barang Bukti (Foto / TXT / HTML / CSV / ZIP)</span>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <input
+                    type="file"
+                    onChange={(e) => void handleFileUpload(e.target.files?.[0])}
+                    className="text-xs font-body"
+                  />
+                  {uploadingFile && <span className="font-label text-[9px] text-[#EA580C]">MENGUPLOAD...</span>}
+                </div>
+                <div className="text-xs font-mono text-[#52525B]">
+                  File aktif: <span className="font-bold text-[#18181B]">{formModal.fileBukti}</span>
+                  {formModal.downloadUrl && ` (${formModal.downloadUrl})`}
+                </div>
+              </div>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-title text-xs font-extrabold">Isi Amplop Bukti (teks di dalam modal)</span>
+                <textarea
+                  rows={3}
+                  value={formModal.isiAmplop}
+                  onChange={(e) => setFormModal({ ...formModal, isiAmplop: e.target.value })}
+                  placeholder="Catatan atau isi teks yang tampil saat pemain buka amplop bukti..."
+                  className="font-mono text-xs bg-white border-2 border-[#18181B] px-3 py-2"
+                />
+              </label>
+
+              {formModal.showStory && (
+                <label className="flex flex-col gap-1">
+                  <span className="font-title text-xs font-extrabold">Percakapan Inspektur Piksel (1 baris = 1 dialog)</span>
+                  <textarea
+                    rows={3}
+                    value={formModal.briefingText}
+                    onChange={(e) => setFormModal({ ...formModal, briefingText: e.target.value })}
+                    placeholder={"Baris dialog 1...\nBaris dialog 2..."}
+                    className="font-body text-xs bg-white border-2 border-[#18181B] px-3 py-2"
+                  />
+                </label>
+              )}
+
+              {formModal.showClue && (
+                <label className="flex flex-col gap-1">
+                  <span className="font-title text-xs font-extrabold">Teks Clue</span>
+                  <input
+                    type="text"
+                    value={formModal.clue}
+                    onChange={(e) => setFormModal({ ...formModal, clue: e.target.value })}
+                    placeholder="Petunjuk samar untuk pemain..."
+                    className="font-body text-sm bg-white border-2 border-[#18181B] px-3 py-2"
+                  />
+                </label>
+              )}
+
+              <button
+                type="submit"
+                disabled={savingForm || uploadingFile}
+                className="arcade-btn-3d w-full bg-[#18181B] text-arcade-yellow py-3.5 font-label text-xs cursor-pointer disabled:opacity-60"
+              >
+                {savingForm ? "MENYIMPAN..." : formModal.mode === "create" ? "SIMPAN & TAMBAH SOAL" : "SIMPAN PERUBAHAN"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
