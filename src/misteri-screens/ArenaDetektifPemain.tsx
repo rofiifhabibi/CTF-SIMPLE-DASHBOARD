@@ -56,9 +56,11 @@ export function ArenaDetektifPemain() {
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Modal ganti profil detektif
+  const [hasProfile, setHasProfile] = useState(true);
   const [gantiOpen, setGantiOpen] = useState(false);
   const [draftNama, setDraftNama] = useState("");
   const [draftAvatar, setDraftAvatar] = useState(AVATARS[3].name);
+  const [profileError, setProfileError] = useState("");
   const [soundMuted, setSoundMuted] = useState(false);
 
   useEffect(() => {
@@ -68,6 +70,12 @@ export function ArenaDetektifPemain() {
       setNamaPemain(saved.name);
       setAvatarName(saved.avatarName);
       setDraftAvatar(saved.avatarName);
+      setHasProfile(true);
+    } else {
+      setHasProfile(false);
+      setDraftNama("");
+      setDraftAvatar(AVATARS[3].name);
+      setGantiOpen(true);
     }
 
     let cancelled = false;
@@ -221,15 +229,24 @@ export function ArenaDetektifPemain() {
     playClick();
     setDraftNama(namaPemain);
     setDraftAvatar(avatarName);
+    setProfileError("");
     setGantiOpen(true);
   }
 
   function simpanProfil() {
+    void unlockAudio();
+    const trimmed = draftNama.trim();
+    if (!trimmed) {
+      playWrong();
+      setProfileError("Nama panggilan wajib diisi dulu ya!");
+      return;
+    }
     playClick();
-    const nextName = draftNama.trim() || "Detektif_Dina";
-    setNamaPemain(nextName);
+    setNamaPemain(trimmed);
     setAvatarName(draftAvatar);
-    savePlayer({ name: nextName, avatarName: draftAvatar });
+    savePlayer({ name: trimmed, avatarName: draftAvatar });
+    setHasProfile(true);
+    setProfileError("");
     setGantiOpen(false);
   }
 
@@ -780,19 +797,21 @@ export function ArenaDetektifPemain() {
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setGantiOpen(false);
+            if (hasProfile && e.target === e.currentTarget) setGantiOpen(false);
           }}
         >
           <div className="arcade-modal bg-[#FFFDF7] text-[#18181B] max-w-xl w-full flex flex-col">
             <header className="bg-[#18181B] text-white border-b-3 border-[#18181B] px-6 py-4 flex items-center justify-between">
               <h2 className="font-headline text-headline-md text-arcade-yellow">PILIH DETEKTIFMU</h2>
-              <button
-                type="button"
-                onClick={() => setGantiOpen(false)}
-                className="arcade-btn-3d bg-arcade-red text-white px-3 py-1 font-label text-xs cursor-pointer"
-              >
-                X
-              </button>
+              {hasProfile && (
+                <button
+                  type="button"
+                  onClick={() => setGantiOpen(false)}
+                  className="arcade-btn-3d bg-arcade-red text-white px-3 py-1 font-label text-xs cursor-pointer"
+                >
+                  X
+                </button>
+              )}
             </header>
             <div className="p-6 flex flex-col gap-5">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -836,12 +855,18 @@ export function ArenaDetektifPemain() {
                 />
               </label>
 
+              {profileError && (
+                <div className="bg-arcade-red text-white border-2 border-[#18181B] px-4 py-2 rounded-lg font-body text-sm font-bold">
+                  {profileError}
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={simpanProfil}
                 className="arcade-btn-3d w-full bg-arcade-emerald text-[#18181B] py-3.5 font-label text-xs cursor-pointer hover:bg-victory-mint"
               >
-                SIMPAN &amp; LANJUT INVESTIGASI!
+                {hasProfile ? "SIMPAN & LANJUT INVESTIGASI!" : "MULAI INVESTIGASI!"}
               </button>
             </div>
           </div>
