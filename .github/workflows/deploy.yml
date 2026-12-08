@@ -14,4 +14,4 @@ jobs:
           git pull origin main
           npm ci
           npm run build
-          pm2 restart ctf-dashboard
+          pm2 restart ctf-dashboard || (PORT=3001 pm2 start npm --name "ctf-dashboard" -- start && pm2 save)
