@@ -238,7 +238,7 @@ export function RuangKontrolAdmin() {
             <div>
               <h1 className="font-headline text-sm text-[#18181B]">RUANG KONTROL ADMIN</h1>
               <p className="font-body text-xs font-semibold text-[#52525B]">
-                Masukkan password admin (`ADMIN_SECRET`) untuk masuk
+                Masukkan password admin untuk masuk
               </p>
             </div>
           </div>

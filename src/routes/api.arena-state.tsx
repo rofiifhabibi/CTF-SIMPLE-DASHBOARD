@@ -150,19 +150,20 @@ function buildLeaderboard(solves: SolveRecord[]): LeaderboardEntry[] {
     }));
 }
 
-function publicPayload(state: ArenaState) {
+function publicPayload(state: ArenaState, includeLeaderboard = false) {
   return {
     activeWave: state.activeWave,
     waveStartedAt: state.waveStartedAt,
     solves: state.solves,
     closedCases: state.closedCases,
-    leaderboard: buildLeaderboard(state.solves),
+    ...(includeLeaderboard ? { leaderboard: buildLeaderboard(state.solves) } : {}),
   };
 }
 
-export async function loader() {
+export async function loader({ request }: { request: Request }) {
   const state = await readState();
-  return json(publicPayload(state));
+  const isAdmin = await requireAdmin(request);
+  return json(publicPayload(state, isAdmin));
 }
 
 export async function action({ request }: { request: Request }) {
@@ -191,7 +192,7 @@ export async function action({ request }: { request: Request }) {
     state.activeWave = body.wave;
     state.waveStartedAt = new Date().toISOString();
     await writeState(state);
-    return json({ ok: true, state: publicPayload(state) });
+    return json({ ok: true, state: publicPayload(state, true) });
   }
 
   if (body.action === "reset_all") {
@@ -205,7 +206,7 @@ export async function action({ request }: { request: Request }) {
       closedCases: {},
     };
     await writeState(fresh);
-    return json({ ok: true, state: publicPayload(fresh) });
+    return json({ ok: true, state: publicPayload(fresh, true) });
   }
 
   if (body.action === "solve") {

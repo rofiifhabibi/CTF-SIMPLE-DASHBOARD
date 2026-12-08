@@ -30,27 +30,15 @@ interface ClosedCaseInfo {
   solvedAt: string;
 }
 
-interface LeaderboardEntry {
-  rank: number;
-  playerName: string;
-  avatarName: string;
-  totalSolved: number;
-  totalPoints: number;
-  firstBloods: number;
-  totalTimeSec: number;
-  totalWaktu: string;
-}
-
-/* Layar Utama: JEJAK DETEKTIF — Wave & Ranking */
+/* Layar Utama: JEJAK DETEKTIF — Wave */
 export function ArenaDetektifPemain() {
   const [namaPemain, setNamaPemain] = useState("Detektif_Dina");
   const [avatarName, setAvatarName] = useState("Detektif Rambut Ungu");
 
-  // State wave, solves, closedCases & leaderboard dari server
+  // State wave, solves & closedCases dari server
   const [activeWave, setActiveWave] = useState<1 | 2>(1);
   const [solves, setSolves] = useState<SolveRecord[]>([]);
   const [closedCases, setClosedCases] = useState<Record<number, ClosedCaseInfo>>({});
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const prevWaveRef = useRef<number | null>(null);
 
   // Modal investigasi kasus yang sedang dibuka
@@ -88,7 +76,6 @@ export function ArenaDetektifPemain() {
           activeWave?: 1 | 2;
           solves?: SolveRecord[];
           closedCases?: Record<number, ClosedCaseInfo>;
-          leaderboard?: LeaderboardEntry[];
         };
         const nextWave = data.activeWave === 2 ? 2 : 1;
         if (prevWaveRef.current !== null && prevWaveRef.current !== nextWave) {
@@ -99,7 +86,6 @@ export function ArenaDetektifPemain() {
         setActiveWave(nextWave);
         setSolves(data.solves ?? []);
         setClosedCases(data.closedCases ?? {});
-        setLeaderboard(data.leaderboard ?? []);
       } catch {
         /* abaikan error polling sementara */
       }
@@ -163,14 +149,12 @@ export function ArenaDetektifPemain() {
           activeWave: 1 | 2;
           solves: SolveRecord[];
           closedCases: Record<number, ClosedCaseInfo>;
-          leaderboard: LeaderboardEntry[];
         };
       };
 
       if (data.state) {
         setSolves(data.state.solves);
         setClosedCases(data.state.closedCases);
-        setLeaderboard(data.state.leaderboard);
       }
 
       if (data.ok) {
@@ -512,103 +496,6 @@ export function ArenaDetektifPemain() {
               );
             })}
           </div>
-        </section>
-
-        {/* 4. DASHBOARD RANKING DETEKTIF */}
-        <section aria-label="Papan Ranking Detektif" className="arcade-box bg-white p-5 sm:p-6 flex flex-col gap-4">
-          <div className="flex items-center justify-between flex-wrap gap-3 border-b-2 border-[#18181B] pb-3">
-            <div>
-              <p className="font-label text-[10px] text-[#059669] mb-1">KLASEMEN LANGSUNG</p>
-              <h2 className="font-headline text-base sm:text-lg text-[#18181B]">
-                PAPAN RANKING DETEKTIF
-              </h2>
-            </div>
-            <span className="font-body text-xs font-bold text-[#52525B] bg-[#FAF7F0] px-3 py-1.5 border-2 border-[#18181B] rounded-full">
-              Urutan: Poin Terbanyak &amp; Waktu Tercepat
-            </span>
-          </div>
-
-          {leaderboard.length === 0 ? (
-            <div className="bg-[#FAF7F0] border-2 border-dashed border-[#D4D4D8] rounded-xl p-6 text-center font-body text-sm font-semibold text-[#71717A]">
-              Belum ada detektif yang memecahkan kasus. Jadilah yang pertama memuncaki papan ranking!
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b-2 border-[#18181B] font-label text-[9px] text-[#52525B]">
-                    <th className="py-2.5 px-3">RANK</th>
-                    <th className="py-2.5 px-3">DETEKTIF</th>
-                    <th className="py-2.5 px-3">KASUS</th>
-                    <th className="py-2.5 px-3">FIRST BLOOD</th>
-                    <th className="py-2.5 px-3">TOTAL WAKTU</th>
-                    <th className="py-2.5 px-3 text-right">POIN</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leaderboard.map((row) => {
-                    const isMe = row.playerName === normalizedPlayer;
-                    const av = AVATARS.find((a) => a.name === row.avatarName) ?? AVATARS[3];
-                    return (
-                      <tr
-                        key={row.playerName}
-                        className={[
-                          "border-b border-[#E4E4E7] font-body text-sm",
-                          isMe ? "bg-[#FFFBEB] font-extrabold" : "bg-white",
-                        ].join(" ")}
-                      >
-                        <td className="py-3 px-3">
-                          <span
-                            className={[
-                              "font-label text-[10px] px-2.5 py-1 border-2 border-[#18181B] rounded-md inline-block",
-                              row.rank === 1
-                                ? "bg-arcade-yellow text-[#18181B]"
-                                : row.rank === 2
-                                  ? "bg-[#E4E4E7] text-[#18181B]"
-                                  : row.rank === 3
-                                    ? "bg-[#FFEDD5] text-[#18181B]"
-                                    : "bg-white text-[#52525B]",
-                            ].join(" ")}
-                          >
-                            #{row.rank}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3">
-                          <div className="flex items-center gap-2.5">
-                            <svg className="w-7 h-7 border-2 border-[#18181B] rounded-md bg-white shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                              {av.svg}
-                            </svg>
-                            <span className="font-title font-extrabold text-[#18181B]">
-                              {row.playerName}
-                              {isMe && (
-                                <span className="ml-2 font-label text-[8px] bg-[#18181B] text-arcade-yellow px-1.5 py-0.5 rounded">
-                                  KAMU
-                                </span>
-                              )}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="py-3 px-3 font-mono font-bold">{row.totalSolved} / {CASES.length}</td>
-                        <td className="py-3 px-3">
-                          {row.firstBloods > 0 ? (
-                            <span className="font-label text-[9px] bg-arcade-red text-white px-2 py-0.5 rounded-full">
-                              {row.firstBloods} FB
-                            </span>
-                          ) : (
-                            <span className="font-mono text-xs text-[#71717A]">0</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-3 font-mono font-bold text-[#059669]">{row.totalWaktu}</td>
-                        <td className="py-3 px-3 text-right font-headline text-sm text-[#18181B]">
-                          {row.totalPoints}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
         </section>
       </div>
 

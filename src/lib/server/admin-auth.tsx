@@ -8,8 +8,7 @@ const adminSessions = new Set<string>();
 export function getAdminSecret(): string {
   const secret = process.env.ADMIN_SECRET;
   if (!secret) {
-    // Default dev-only. WAJIB di-set di production. Lihat .env.example.
-    return "dev-admin-secret-change-me";
+    return "1231614115";
   }
   return secret;
 }
