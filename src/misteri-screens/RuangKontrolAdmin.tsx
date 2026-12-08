@@ -270,6 +270,11 @@ export function RuangKontrolAdmin() {
     await postAdminAction({ action: "add_wave" }, "Wave baru berhasil ditambahkan!");
   }
 
+  async function hapusWave(wave: number) {
+    if (!window.confirm(`Hapus Wave ${wave}?`)) return;
+    await postAdminAction({ action: "delete_wave", wave }, `Wave ${wave} berhasil dihapus.`);
+  }
+
   async function jadikanFinalWave(wave: number) {
     await postAdminAction(
       { action: "set_final_wave", wave },
@@ -610,19 +615,30 @@ export function RuangKontrolAdmin() {
                         {count} Soal{isFinal ? " / Maks 3 (FINAL)" : " (Bebas)"}
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => void jadikanFinalWave(w)}
-                      disabled={isFinal}
-                      className={[
-                        "px-2 py-1 rounded border border-[#18181B] font-body text-[11px] font-bold",
-                        isFinal
-                          ? "bg-arcade-red text-white cursor-default"
-                          : "bg-white text-[#52525B] hover:bg-[#FAF7F0] cursor-pointer",
-                      ].join(" ")}
-                    >
-                      {isFinal ? "★ WAVE FINAL (MAKS 3)" : "Jadikan Wave Final"}
-                    </button>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void jadikanFinalWave(w)}
+                        disabled={isFinal}
+                        className={[
+                          "flex-1 px-2 py-1 rounded border border-[#18181B] font-body text-[11px] font-bold",
+                          isFinal
+                            ? "bg-arcade-red text-white cursor-default"
+                            : "bg-white text-[#52525B] hover:bg-[#FAF7F0] cursor-pointer",
+                        ].join(" ")}
+                      >
+                        {isFinal ? "★ WAVE FINAL (MAKS 3)" : "Jadikan Wave Final"}
+                      </button>
+                      {!isFinal && wavesList.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => void hapusWave(w)}
+                          className="px-2.5 py-1 rounded border border-[#18181B] bg-white text-arcade-red hover:bg-[#FEE2E2] font-body text-[11px] font-bold cursor-pointer"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}

@@ -248,6 +248,7 @@ export async function action({ request }: { request: Request }) {
   const adminActions = new Set([
     "set_wave",
     "add_wave",
+    "delete_wave",
     "set_final_wave",
     "reset_all",
     "move_wave",
@@ -275,6 +276,34 @@ export async function action({ request }: { request: Request }) {
   if (body.action === "add_wave") {
     const nextWave = Math.max(...state.waves) + 1;
     state.waves.push(nextWave);
+    await writeState(state);
+    return json({ ok: true, state: publicPayload(state, true) });
+  }
+
+  if (body.action === "delete_wave") {
+    if (typeof body.wave !== "number" || !state.waves.includes(body.wave)) {
+      return json({ error: "Wave tidak ditemukan" }, { status: 400 });
+    }
+    if (state.waves.length <= 1) {
+      return json({ error: "Minimal harus ada 1 wave!" }, { status: 400 });
+    }
+    if (body.wave === state.finalWave) {
+      return json(
+        { error: "Wave Final tidak bisa dihapus. Jadikan wave lain sebagai Final dulu." },
+        { status: 400 }
+      );
+    }
+    const casesInWave = state.cases.filter((c) => c.wave === body.wave).length;
+    if (casesInWave > 0) {
+      return json(
+        { error: `Wave ${body.wave} masih berisi ${casesInWave} soal. Pindahkan atau hapus soalnya dulu.` },
+        { status: 400 }
+      );
+    }
+    state.waves = state.waves.filter((w) => w !== body.wave);
+    if (state.activeWave === body.wave) {
+      state.activeWave = state.waves[0];
+    }
     await writeState(state);
     return json({ ok: true, state: publicPayload(state, true) });
   }
