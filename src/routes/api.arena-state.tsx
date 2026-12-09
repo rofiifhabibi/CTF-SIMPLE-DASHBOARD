@@ -234,14 +234,15 @@ function publicPayload(state: ArenaState, isAdmin = false) {
 }
 
 export async function loader({ request }: { request: Request }) {
-  const isAdmin = await requireAdmin(request);
   const secFetchDest = request.headers.get("sec-fetch-dest");
+  const accept = request.headers.get("accept") ?? "";
   const hasClientHeader = request.headers.get("x-arena-client") === "1";
 
-  if (!isAdmin && (secFetchDest === "document" || !hasClientHeader)) {
+  if (secFetchDest === "document" || accept.includes("text/html") || !hasClientHeader) {
     return new Response("Not found", { status: 404 });
   }
 
+  const isAdmin = await requireAdmin(request);
   const state = await readState();
   return json(publicPayload(state, isAdmin));
 }
