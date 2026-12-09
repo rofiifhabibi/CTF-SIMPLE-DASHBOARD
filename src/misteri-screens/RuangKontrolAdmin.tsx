@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CASES as DEFAULT_CASES, type CaseItem } from "./cases-data";
+import { CASES as DEFAULT_CASES, type CaseAttachment, type CaseItem } from "./cases-data";
 
 interface SolveRecord {
   caseId: number;
@@ -46,6 +46,7 @@ interface CaseFormState {
   downloadUrl: string;
   openUrl: string;
   previewImageUrl: string;
+  attachments: CaseAttachment[];
   answer: string;
 }
 
@@ -66,8 +67,16 @@ const EMPTY_FORM: CaseFormState = {
   downloadUrl: "",
   openUrl: "",
   previewImageUrl: "",
+  attachments: [],
   answer: "SIJA{}",
 };
+
+function isPreviewableInTab(filename: string): boolean {
+  const lower = filename.toLowerCase();
+  return [".txt", ".html", ".htm", ".csv", ".json", ".pdf", ".md", ".log"].some((ext) =>
+    lower.endsWith(ext)
+  );
+}
 
 /* Layar Admin: JEJAK DETEKTIF — Ruang Kontrol Admin */
 export function RuangKontrolAdmin() {
@@ -318,6 +327,20 @@ export function RuangKontrolAdmin() {
   }
 
   function openEditModal(c: CaseItem) {
+    const existingAttachments: CaseAttachment[] =
+      Array.isArray(c.attachments) && c.attachments.length > 0
+        ? c.attachments
+        : c.downloadUrl || c.openUrl || c.previewImageUrl
+          ? [
+              {
+                filename: c.fileBukti || "barang_bukti",
+                url: c.downloadUrl || c.openUrl || c.previewImageUrl || "",
+                openUrl: c.openUrl || undefined,
+                isImage: Boolean(c.previewImageUrl),
+              },
+            ]
+          : [];
+
     setFormModal({
       mode: "edit",
       caseId: c.id,
@@ -336,49 +359,93 @@ export function RuangKontrolAdmin() {
       downloadUrl: c.downloadUrl ?? "",
       openUrl: c.openUrl ?? "",
       previewImageUrl: c.previewImageUrl ?? "",
+      attachments: existingAttachments,
       answer: answers[c.id] ?? "",
     });
   }
 
-  async function handleFileUpload(file: File | undefined) {
-    if (!file || !formModal) return;
+  function syncLegacyAttachmentFields(attachments: CaseAttachment[], fallbackName: string) {
+    const first = attachments[0];
+    const firstImg = attachments.find((a) => a.isImage);
+    return {
+      fileBukti:
+        attachments.length > 1
+          ? `${attachments.length} file`
+          : first?.filename || fallbackName || "barang_bukti.txt",
+      downloadUrl: first?.url || "",
+      openUrl: first?.openUrl || "",
+      previewImageUrl: firstImg?.url || "",
+    };
+  }
+
+  async function handleFileUpload(files: FileList | null) {
+    if (!files || files.length === 0 || !formModal) return;
     setUploadingFile(true);
+    const uploaded: CaseAttachment[] = [];
+    let lastError = "";
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/arena-upload", { method: "POST", body: fd });
-      if (res.status === 401) {
-        setIsAdmin(false);
-        return;
+      for (const file of Array.from(files)) {
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch("/api/arena-upload", { method: "POST", body: fd });
+        if (res.status === 401) {
+          setIsAdmin(false);
+          return;
+        }
+        const data = (await res.json()) as {
+          ok?: boolean;
+          filename?: string;
+          url?: string;
+          isImage?: boolean;
+          error?: string;
+        };
+        if (data.ok && data.url && data.filename) {
+          uploaded.push({
+            filename: data.filename,
+            url: data.url,
+            openUrl: !data.isImage && isPreviewableInTab(data.filename) ? data.url : undefined,
+            isImage: Boolean(data.isImage),
+          });
+        } else {
+          lastError = data.error ?? `Upload "${file.name}" gagal.`;
+        }
       }
-      const data = (await res.json()) as {
-        ok?: boolean;
-        filename?: string;
-        url?: string;
-        isImage?: boolean;
-        error?: string;
-      };
-      if (data.ok && data.url && data.filename) {
-        setFormModal((prev) =>
-          prev
-            ? {
-                ...prev,
-                fileBukti: data.filename!,
-                downloadUrl: data.url!,
-                openUrl: data.isImage ? "" : data.url!,
-                previewImageUrl: data.isImage ? data.url! : "",
-              }
-            : prev
+
+      if (uploaded.length > 0) {
+        setFormModal((prev) => {
+          if (!prev) return prev;
+          const nextAttachments = [...prev.attachments, ...uploaded];
+          return {
+            ...prev,
+            attachments: nextAttachments,
+            ...syncLegacyAttachmentFields(nextAttachments, prev.fileBukti),
+          };
+        });
+        setInfoStatus(
+          uploaded.length === 1
+            ? `File "${uploaded[0].filename}" berhasil diupload!`
+            : `${uploaded.length} file berhasil diupload!`
         );
-        setInfoStatus(`File "${data.filename}" berhasil diupload!`);
-      } else {
-        setInfoStatus(data.error ?? "Upload file gagal.");
+      } else if (lastError) {
+        setInfoStatus(lastError);
       }
     } catch {
       setInfoStatus("Gagal mengupload file.");
     } finally {
       setUploadingFile(false);
     }
+  }
+
+  function removeAttachment(index: number) {
+    setFormModal((prev) => {
+      if (!prev) return prev;
+      const nextAttachments = prev.attachments.filter((_, i) => i !== index);
+      return {
+        ...prev,
+        attachments: nextAttachments,
+        ...syncLegacyAttachmentFields(nextAttachments, "barang_bukti.txt"),
+      };
+    });
   }
 
   async function saveFormModal(e: React.FormEvent) {
@@ -406,6 +473,7 @@ export function RuangKontrolAdmin() {
               downloadUrl: formModal.downloadUrl,
               openUrl: formModal.openUrl,
               previewImageUrl: formModal.previewImageUrl,
+              attachments: formModal.attachments,
               answer: formModal.answer,
             },
           },
@@ -437,6 +505,7 @@ export function RuangKontrolAdmin() {
               downloadUrl: formModal.downloadUrl || undefined,
               openUrl: formModal.openUrl || undefined,
               previewImageUrl: formModal.previewImageUrl || undefined,
+              attachments: formModal.attachments,
               ...(formModal.answer.trim() ? { answer: formModal.answer.trim() } : {}),
             },
           },
@@ -696,7 +765,12 @@ export function RuangKontrolAdmin() {
                       </div>
                       <h3 className="font-title font-extrabold text-base">{c.judul}</h3>
                       <div className="text-xs font-body text-[#52525B]">
-                        File: <span className="font-mono font-bold text-[#18181B]">{c.fileBukti}</span>
+                        File:{" "}
+                        <span className="font-mono font-bold text-[#18181B]">
+                          {c.attachments && c.attachments.length > 1
+                            ? `${c.attachments.length} file (${c.attachments.map((a) => a.filename).join(", ")})`
+                            : c.fileBukti}
+                        </span>
                         {" • "}
                         {fbOn ? (
                           closed ? (
@@ -958,20 +1032,55 @@ export function RuangKontrolAdmin() {
               </label>
 
               {/* Upload File Barang Bukti */}
-              <div className="bg-[#FFFBEB] border-2 border-[#18181B] rounded-xl p-3.5 flex flex-col gap-2">
-                <span className="font-title text-xs font-extrabold">Upload File Barang Bukti (Foto / TXT / HTML / CSV / ZIP)</span>
+              <div className="bg-[#FFFBEB] border-2 border-[#18181B] rounded-xl p-3.5 flex flex-col gap-2.5">
+                <span className="font-title text-xs font-extrabold">
+                  Upload File Barang Bukti (bisa pilih lebih dari 1 file sekaligus atau tambah bertahap)
+                </span>
                 <div className="flex items-center gap-3 flex-wrap">
                   <input
                     type="file"
-                    onChange={(e) => void handleFileUpload(e.target.files?.[0])}
+                    multiple
+                    onChange={(e) => {
+                      void handleFileUpload(e.target.files);
+                      e.target.value = "";
+                    }}
                     className="text-xs font-body"
                   />
                   {uploadingFile && <span className="font-label text-[9px] text-[#EA580C]">MENGUPLOAD...</span>}
                 </div>
-                <div className="text-xs font-mono text-[#52525B]">
-                  File aktif: <span className="font-bold text-[#18181B]">{formModal.fileBukti}</span>
-                  {formModal.downloadUrl && ` (${formModal.downloadUrl})`}
-                </div>
+                {formModal.attachments.length === 0 ? (
+                  <div className="text-xs font-mono text-[#52525B]">
+                    Belum ada file dilampirkan.
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-1.5">
+                    <span className="font-label text-[9px] text-[#52525B]">
+                      {formModal.attachments.length} FILE TERLAMPIR:
+                    </span>
+                    {formModal.attachments.map((att, idx) => (
+                      <div
+                        key={`${att.url}-${idx}`}
+                        className="flex items-center justify-between gap-2 bg-white border border-[#18181B] rounded-lg px-2.5 py-1.5"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-label text-[8px] px-1.5 py-0.5 rounded bg-[#FAF7F0] border border-[#18181B] shrink-0">
+                            {att.isImage ? "IMG" : "FILE"}
+                          </span>
+                          <span className="font-mono text-xs font-bold text-[#18181B] truncate">
+                            {att.filename}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeAttachment(idx)}
+                          className="px-2 py-0.5 rounded border border-[#18181B] bg-[#FEE2E2] text-arcade-red font-label text-[8px] cursor-pointer shrink-0 hover:bg-arcade-red hover:text-white"
+                        >
+                          HAPUS
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <label className="flex flex-col gap-1">

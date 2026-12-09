@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AVATARS, loadSavedPlayer, savePlayer } from "./avatars";
-import { CASES, type CaseItem } from "./cases-data";
+import { CASES, type CaseAttachment, type CaseItem } from "./cases-data";
 import {
   getMuted,
   playClick,
@@ -29,6 +29,22 @@ interface ClosedCaseInfo {
   winnerName: string;
   waktu: string;
   solvedAt: string;
+}
+
+function getCaseAttachments(c: CaseItem): CaseAttachment[] {
+  if (Array.isArray(c.attachments) && c.attachments.length > 0) {
+    return c.attachments;
+  }
+  const fallbackUrl = c.downloadUrl || c.openUrl || c.previewImageUrl;
+  if (!fallbackUrl) return [];
+  return [
+    {
+      filename: c.fileBukti || "barang_bukti",
+      url: fallbackUrl,
+      openUrl: c.openUrl,
+      isImage: Boolean(c.previewImageUrl),
+    },
+  ];
 }
 
 /* Layar Utama: JEJAK DETEKTIF — Wave */
@@ -282,6 +298,7 @@ export function ArenaDetektifPemain() {
 
   const activeAvatar = AVATARS.find((a) => a.name === avatarName) ?? AVATARS[3];
   const activeCase = casesList.find((c) => c.id === activeCaseId) ?? null;
+  const activeAttachments = activeCase ? getCaseAttachments(activeCase) : [];
   const activeCaseClosed = activeCase ? closedCases[activeCase.id] : undefined;
   const normalizedPlayer = namaPemain.trim().toUpperCase();
   const activeCaseSolvedByMe = activeCase
@@ -460,6 +477,7 @@ export function ArenaDetektifPemain() {
               const firstSolver = solves.find((s) => s.caseId === c.id && s.isFirstBlood);
               const isFinalRule = Boolean(c.firstBloodCloses || c.wave === finalWave);
               const isLocked = Boolean(isFinalRule && closedInfo);
+              const cardAttachments = getCaseAttachments(c);
 
               return (
                 <article
@@ -509,7 +527,7 @@ export function ArenaDetektifPemain() {
                               : "TERBUKA"}
                       </span>
                       <span className="font-mono text-xs font-bold text-[#27272A] bg-[#FAF7F0] px-2.5 py-1 border-2 border-[#18181B] rounded-lg flex items-center gap-1.5">
-                        {c.fileBukti}
+                        {cardAttachments.length > 1 ? `${cardAttachments.length} FILE BUKTI` : c.fileBukti}
                       </span>
                     </div>
 
@@ -726,43 +744,52 @@ export function ArenaDetektifPemain() {
                       <path d="M2 4L8 9L14 4" stroke="#090D16" strokeWidth="2" />
                     </svg>
                     <span>
-                      {amplopTerbuka ? "TUTUP AMPLOP BUKTI" : `BUKA AMPLOP BUKTI (${activeCase.fileBukti})`}
+                      {amplopTerbuka
+                        ? "TUTUP AMPLOP BUKTI"
+                        : activeAttachments.length > 1
+                          ? `BUKA AMPLOP BUKTI (${activeAttachments.length} FILE)`
+                          : `BUKA AMPLOP BUKTI (${activeCase.fileBukti})`}
                     </span>
                   </button>
 
                   {amplopTerbuka && (
                     <div className="bg-clue-butter text-[#18181B] border-2 border-[#18181B] rounded-xl p-4 flex flex-col gap-3">
-                      {activeCase.previewImageUrl && (
-                        <img
-                          src={activeCase.previewImageUrl}
-                          alt={`Barang bukti ${activeCase.fileBukti}`}
-                          className="w-full max-h-60 object-cover border-2 border-[#18181B] rounded-lg bg-white"
-                        />
-                      )}
+                      {activeAttachments
+                        .filter((att) => att.isImage)
+                        .map((att, idx) => (
+                          <img
+                            key={`${att.url}-img-${idx}`}
+                            src={att.url}
+                            alt={`Barang bukti ${att.filename}`}
+                            className="w-full max-h-60 object-cover border-2 border-[#18181B] rounded-lg bg-white"
+                          />
+                        ))}
                       <pre className="font-mono text-xs sm:text-sm whitespace-pre-wrap">
                         {activeCase.isiAmplop}
                       </pre>
-                      {(activeCase.openUrl || activeCase.downloadUrl) && (
-                        <div className="flex flex-wrap gap-2">
-                          {activeCase.openUrl && (
-                            <a
-                              href={activeCase.openUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="arcade-btn-3d flex-1 bg-arcade-emerald text-[#18181B] px-4 py-2.5 font-label text-[10px] text-center cursor-pointer hover:bg-victory-mint"
-                            >
-                              ↗ BUKA DI TAB BARU ({activeCase.fileBukti})
-                            </a>
-                          )}
-                          {activeCase.downloadUrl && (
-                            <a
-                              href={activeCase.downloadUrl}
-                              download={activeCase.fileBukti}
-                              className="arcade-btn-3d flex-1 bg-white text-[#18181B] px-4 py-2.5 font-label text-[10px] text-center cursor-pointer hover:bg-[#FAF7F0]"
-                            >
-                              ↓ DOWNLOAD ({activeCase.fileBukti})
-                            </a>
-                          )}
+                      {activeAttachments.length > 0 && (
+                        <div className="flex flex-col gap-2">
+                          {activeAttachments.map((att, idx) => (
+                            <div key={`${att.url}-btn-${idx}`} className="flex flex-wrap gap-2">
+                              {att.openUrl && (
+                                <a
+                                  href={att.openUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="arcade-btn-3d flex-1 bg-arcade-emerald text-[#18181B] px-4 py-2.5 font-label text-[10px] text-center cursor-pointer hover:bg-victory-mint"
+                                >
+                                  ↗ BUKA DI TAB BARU ({att.filename})
+                                </a>
+                              )}
+                              <a
+                                href={att.url}
+                                download={att.filename}
+                                className="arcade-btn-3d flex-1 bg-white text-[#18181B] px-4 py-2.5 font-label text-[10px] text-center cursor-pointer hover:bg-[#FAF7F0]"
+                              >
+                                ↓ DOWNLOAD ({att.filename})
+                              </a>
+                            </div>
+                          ))}
                         </div>
                       )}
                     </div>

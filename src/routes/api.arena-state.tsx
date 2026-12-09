@@ -2,7 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { json } from "@/lib/server/http";
-import { CASES as DEFAULT_CASES, type CaseItem } from "@/misteri-screens/cases-data";
+import { CASES as DEFAULT_CASES, type CaseAttachment, type CaseItem } from "@/misteri-screens/cases-data";
 
 export interface SolveRecord {
   caseId: number;
@@ -62,6 +62,24 @@ function formatDuration(sec: number): string {
   const mins = String(Math.floor(safe / 60)).padStart(2, "0");
   const secs = String(safe % 60).padStart(2, "0");
   return `${mins}m ${secs}d`;
+}
+
+function normalizeAttachments(raw?: unknown): CaseAttachment[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const cleaned: CaseAttachment[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Partial<CaseAttachment>;
+    if (typeof obj.filename === "string" && obj.filename.trim() && typeof obj.url === "string" && obj.url.trim()) {
+      cleaned.push({
+        filename: obj.filename.trim(),
+        url: obj.url.trim(),
+        openUrl: typeof obj.openUrl === "string" && obj.openUrl.trim() ? obj.openUrl.trim() : undefined,
+        isImage: Boolean(obj.isImage),
+      });
+    }
+  }
+  return cleaned;
 }
 
 function cloneDefaultCases(): CaseItem[] {
@@ -240,6 +258,7 @@ export async function action({ request }: { request: Request }) {
       downloadUrl?: string;
       openUrl?: string;
       previewImageUrl?: string;
+      attachments?: CaseAttachment[];
       answer?: string;
     };
   };
@@ -359,7 +378,7 @@ export async function action({ request }: { request: Request }) {
     if (idx === -1 || !body.patch) {
       return json({ error: "Kasus tidak ditemukan" }, { status: 404 });
     }
-    const { answer, ...casePatch } = body.patch;
+    const { answer, attachments: rawAttachments, ...casePatch } = body.patch;
     const nextWave = casePatch.wave ?? state.cases[idx].wave;
     if (
       nextWave === state.finalWave &&
@@ -371,7 +390,24 @@ export async function action({ request }: { request: Request }) {
         { status: 400 }
       );
     }
-    state.cases[idx] = { ...state.cases[idx], ...casePatch };
+    const updatedCase: CaseItem = { ...state.cases[idx], ...casePatch };
+    if (rawAttachments !== undefined) {
+      const normalized = normalizeAttachments(rawAttachments) ?? [];
+      updatedCase.attachments = normalized;
+      if (normalized.length > 0) {
+        updatedCase.fileBukti =
+          normalized.length > 1 ? `${normalized.length} file` : normalized[0].filename;
+        updatedCase.downloadUrl = normalized[0].url;
+        updatedCase.openUrl = normalized[0].openUrl || undefined;
+        updatedCase.previewImageUrl = normalized.find((a) => a.isImage)?.url || undefined;
+      } else {
+        updatedCase.fileBukti = casePatch.fileBukti?.trim() || "barang_bukti.txt";
+        updatedCase.downloadUrl = undefined;
+        updatedCase.openUrl = undefined;
+        updatedCase.previewImageUrl = undefined;
+      }
+    }
+    state.cases[idx] = updatedCase;
     if (typeof answer === "string" && answer.trim()) {
       state.answers[state.cases[idx].id] = answer.trim().toLowerCase();
     }
@@ -407,6 +443,10 @@ export async function action({ request }: { request: Request }) {
           `"Periksa barang bukti dengan teliti dan temukan kode rahasianya!"`,
         ];
 
+    const attachments = normalizeAttachments(inp.attachments);
+    const firstAtt = attachments?.[0];
+    const firstImg = attachments?.find((a) => a.isImage);
+
     const newCase: CaseItem = {
       id: nextId,
       wave,
@@ -423,11 +463,15 @@ export async function action({ request }: { request: Request }) {
       judul: inp.judul.trim(),
       cerita: inp.cerita?.trim() || "Periksa barang bukti dan temukan kode rahasia SIJA{...}.",
       briefingPiksel: briefingLines,
-      fileBukti: inp.fileBukti?.trim() || "barang_bukti.txt",
+      fileBukti:
+        attachments && attachments.length > 1
+          ? `${attachments.length} file`
+          : firstAtt?.filename || inp.fileBukti?.trim() || "barang_bukti.txt",
       isiAmplop: inp.isiAmplop?.trim() || "Periksa berkas barang bukti yang dilampirkan.",
-      downloadUrl: inp.downloadUrl || undefined,
-      openUrl: inp.openUrl || undefined,
-      previewImageUrl: inp.previewImageUrl || undefined,
+      downloadUrl: firstAtt?.url || inp.downloadUrl || undefined,
+      openUrl: firstAtt?.openUrl || inp.openUrl || undefined,
+      previewImageUrl: firstImg?.url || inp.previewImageUrl || undefined,
+      attachments: attachments && attachments.length > 0 ? attachments : undefined,
       clue: inp.clue?.trim() || undefined,
     };
 

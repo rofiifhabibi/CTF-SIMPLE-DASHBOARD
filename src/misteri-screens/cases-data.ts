@@ -1,3 +1,10 @@
+export interface CaseAttachment {
+  filename: string;
+  url: string;
+  openUrl?: string;
+  isImage?: boolean;
+}
+
 export interface CaseItem {
   id: number;
   wave: number;
@@ -19,6 +26,7 @@ export interface CaseItem {
   downloadUrl?: string;
   openUrl?: string;
   previewImageUrl?: string;
+  attachments?: CaseAttachment[];
   clue?: string;
 }
 
