@@ -69,6 +69,7 @@ export function ArenaDetektifPemain() {
   const [solves, setSolves] = useState<SolveRecord[]>([]);
   const [closedCases, setClosedCases] = useState<Record<number, ClosedCaseInfo>>({});
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [blacklistedPlayers, setBlacklistedPlayers] = useState<string[]>([]);
   const [rankingOpen, setRankingOpen] = useState(false);
   const [firstBloodPopup, setFirstBloodPopup] = useState<{
     stage: string;
@@ -128,6 +129,7 @@ export function ArenaDetektifPemain() {
           solves?: SolveRecord[];
           closedCases?: Record<number, ClosedCaseInfo>;
           leaderboard?: LeaderboardEntry[];
+          blacklistedPlayers?: string[];
         };
         const nextWave = typeof data.activeWave === "number" ? data.activeWave : 1;
         if (prevWaveRef.current !== null && prevWaveRef.current !== nextWave) {
@@ -144,6 +146,7 @@ export function ArenaDetektifPemain() {
         }
         setSolves(data.solves ?? []);
         if (Array.isArray(data.leaderboard)) setLeaderboard(data.leaderboard);
+        if (Array.isArray(data.blacklistedPlayers)) setBlacklistedPlayers(data.blacklistedPlayers);
 
         const nextClosed = data.closedCases ?? {};
         const nextClosedIds = new Set(Object.keys(nextClosed).map(Number));
@@ -196,6 +199,10 @@ export function ArenaDetektifPemain() {
   }
 
   function bukaKasus(c: CaseItem) {
+    if (blacklistedPlayers.includes(namaPemain.trim().toUpperCase())) {
+      playWrong();
+      return;
+    }
     void unlockAudio();
     const useStory = c.showStory !== false && c.briefingPiksel.length > 0;
     if (useStory) playTalkBlip();
@@ -238,6 +245,7 @@ export function ArenaDetektifPemain() {
           solves: SolveRecord[];
           closedCases: Record<number, ClosedCaseInfo>;
           leaderboard?: LeaderboardEntry[];
+          blacklistedPlayers?: string[];
         };
       };
 
@@ -245,6 +253,9 @@ export function ArenaDetektifPemain() {
         setSolves(data.state.solves);
         setClosedCases(data.state.closedCases);
         if (Array.isArray(data.state.leaderboard)) setLeaderboard(data.state.leaderboard);
+        if (Array.isArray(data.state.blacklistedPlayers)) {
+          setBlacklistedPlayers(data.state.blacklistedPlayers);
+        }
       }
 
       if (data.ok) {
@@ -320,6 +331,7 @@ export function ArenaDetektifPemain() {
   const activeAttachments = activeCase ? getCaseAttachments(activeCase) : [];
   const activeCaseClosed = activeCase ? closedCases[activeCase.id] : undefined;
   const normalizedPlayer = namaPemain.trim().toUpperCase();
+  const isBlacklisted = blacklistedPlayers.includes(normalizedPlayer);
   const activeCaseSolvedByMe = activeCase
     ? solves.some((s) => s.caseId === activeCase.id && s.playerName.toUpperCase() === normalizedPlayer)
     : false;
@@ -503,6 +515,19 @@ export function ArenaDetektifPemain() {
             </span>
           </div>
 
+          {isBlacklisted ? (
+            <div className="arcade-box bg-[#FEE2E2] text-[#18181B] p-8 flex flex-col items-center text-center gap-3 border-4 border-[#18181B]">
+              <span className="font-label text-xs bg-arcade-red text-white px-4 py-1.5 border-2 border-[#18181B] rounded-full">
+                AKSES INVESTIGASI DIBLOKIR
+              </span>
+              <h3 className="font-headline text-lg text-[#991B1B]">
+                DETEKTIF {namaPemain.toUpperCase()} MASUK DAFTAR BLACKLIST
+              </h3>
+              <p className="font-body text-sm font-bold text-[#27272A] max-w-lg">
+                Akun detektif ini sedang diblacklist oleh Admin sehingga tidak dapat membuka berkas atau mengerjakan soal. Hubungi panitia/admin jika ini kekeliruan.
+              </p>
+            </div>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
             {visibleCases.map((c) => {
               const closedInfo = closedCases[c.id];
@@ -615,11 +640,12 @@ export function ArenaDetektifPemain() {
               );
             })}
           </div>
+          )}
         </section>
       </div>
 
       {/* MODAL INVESTIGASI KASUS */}
-      {activeCase && (
+      {activeCase && !isBlacklisted && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
           onClick={(e) => {

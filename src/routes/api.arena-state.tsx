@@ -40,6 +40,7 @@ export interface ArenaState {
   waveStartedAt: string;
   solves: SolveRecord[];
   closedCases: Record<number, ClosedCaseInfo>;
+  blacklistedPlayers: string[];
   cases: CaseItem[];
   answers: Record<number, string>;
 }
@@ -122,6 +123,15 @@ async function readState(): Promise<ArenaState> {
         parsed.closedCases && typeof parsed.closedCases === "object"
           ? parsed.closedCases
           : {},
+      blacklistedPlayers: Array.isArray(parsed.blacklistedPlayers)
+        ? Array.from(
+            new Set(
+              parsed.blacklistedPlayers
+                .map((n) => String(n).trim().toUpperCase())
+                .filter(Boolean)
+            )
+          )
+        : [],
       cases: hasCases ? (parsed.cases as CaseItem[]) : cloneDefaultCases(),
       answers:
         parsed.answers && typeof parsed.answers === "object" && Object.keys(parsed.answers).length > 0
@@ -136,6 +146,7 @@ async function readState(): Promise<ArenaState> {
       waveStartedAt: new Date().toISOString(),
       solves: [],
       closedCases: {},
+      blacklistedPlayers: [],
       cases: cloneDefaultCases(),
       answers: { ...DEFAULT_ANSWERS },
     };
@@ -223,6 +234,7 @@ function publicPayload(state: ArenaState, isAdmin = false) {
     waveStartedAt: state.waveStartedAt,
     solves: state.solves,
     closedCases: state.closedCases,
+    blacklistedPlayers: state.blacklistedPlayers,
     cases: visibleCases,
     leaderboard: buildLeaderboard(state.solves),
     ...(isAdmin
@@ -292,6 +304,8 @@ export async function action({ request }: { request: Request }) {
     "update_case",
     "create_case",
     "delete_case",
+    "blacklist_player",
+    "unblacklist_player",
   ]);
 
   if (body.action && adminActions.has(body.action)) {
@@ -509,6 +523,28 @@ export async function action({ request }: { request: Request }) {
     return json({ ok: true, state: publicPayload(state, true) });
   }
 
+  if (body.action === "blacklist_player") {
+    const target = (body.playerName ?? "").trim().toUpperCase();
+    if (!target) {
+      return json({ error: "Nama detektif wajib diisi" }, { status: 400 });
+    }
+    if (!state.blacklistedPlayers.includes(target)) {
+      state.blacklistedPlayers.push(target);
+      await writeState(state);
+    }
+    return json({ ok: true, state: publicPayload(state, true) });
+  }
+
+  if (body.action === "unblacklist_player") {
+    const target = (body.playerName ?? "").trim().toUpperCase();
+    if (!target) {
+      return json({ error: "Nama detektif wajib diisi" }, { status: 400 });
+    }
+    state.blacklistedPlayers = state.blacklistedPlayers.filter((n) => n !== target);
+    await writeState(state);
+    return json({ ok: true, state: publicPayload(state, true) });
+  }
+
   if (body.action === "solve") {
     const caseId = body.caseId;
     const caseItem = state.cases.find((c) => c.id === caseId);
@@ -518,6 +554,17 @@ export async function action({ request }: { request: Request }) {
     }
 
     const playerName = (body.playerName ?? "DETEKTIF").trim().toUpperCase() || "DETEKTIF";
+    if (state.blacklistedPlayers.includes(playerName)) {
+      return json(
+        {
+          ok: false,
+          blacklisted: true,
+          message: "Akunmu masuk daftar blacklist oleh Admin dan tidak dapat mengerjakan soal.",
+          state: publicPayload(state, false),
+        },
+        { status: 403 }
+      );
+    }
     const avatarName = (body.avatarName ?? "Detektif Rambut Ungu").trim();
     const submitted = (body.flag ?? "").trim().toLowerCase();
 

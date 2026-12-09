@@ -98,6 +98,8 @@ export function RuangKontrolAdmin() {
   const [solves, setSolves] = useState<SolveRecord[]>([]);
   const [closedCases, setClosedCases] = useState<Record<number, ClosedCaseInfo>>({});
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [blacklistedPlayers, setBlacklistedPlayers] = useState<string[]>([]);
+  const [blacklistInput, setBlacklistInput] = useState("");
   const [infoStatus, setInfoStatus] = useState<string | null>(null);
   const prevSolveCountRef = useRef<number | null>(null);
 
@@ -139,6 +141,7 @@ export function RuangKontrolAdmin() {
     solves?: SolveRecord[];
     closedCases?: Record<number, ClosedCaseInfo>;
     leaderboard?: LeaderboardEntry[];
+    blacklistedPlayers?: string[];
   }) {
     if (typeof data.activeWave === "number") setActiveWave(data.activeWave);
     if (Array.isArray(data.waves) && data.waves.length > 0) setWavesList(data.waves);
@@ -148,6 +151,7 @@ export function RuangKontrolAdmin() {
     if (data.solves) setSolves(data.solves);
     if (data.closedCases) setClosedCases(data.closedCases);
     if (data.leaderboard) setLeaderboard(data.leaderboard);
+    if (Array.isArray(data.blacklistedPlayers)) setBlacklistedPlayers(data.blacklistedPlayers);
   }
 
   useEffect(() => {
@@ -528,6 +532,25 @@ export function RuangKontrolAdmin() {
     await postAdminAction({ action: "delete_case", caseId: c.id }, `${c.stage} dihapus.`);
   }
 
+  async function blacklistPlayer(name: string) {
+    const trimmed = name.trim().toUpperCase();
+    if (!trimmed) return;
+    const ok = await postAdminAction(
+      { action: "blacklist_player", playerName: trimmed },
+      `Detektif "${trimmed}" dimasukkan ke daftar blacklist.`
+    );
+    if (ok) setBlacklistInput("");
+  }
+
+  async function unblacklistPlayer(name: string) {
+    const trimmed = name.trim().toUpperCase();
+    if (!trimmed) return;
+    await postAdminAction(
+      { action: "unblacklist_player", playerName: trimmed },
+      `Blacklist untuk "${trimmed}" dicabut.`
+    );
+  }
+
   if (authChecking) {
     return (
       <div className="min-h-screen w-full bg-[#F4EFE6] flex items-center justify-center p-6 font-body">
@@ -905,6 +928,7 @@ export function RuangKontrolAdmin() {
                       <th className="py-2 px-3">FB</th>
                       <th className="py-2 px-3">WAKTU</th>
                       <th className="py-2 px-3 text-right">POIN</th>
+                      <th className="py-2 px-3 text-right">AKSI</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -913,8 +937,15 @@ export function RuangKontrolAdmin() {
                       const playerSolves = solves.filter(
                         (s) => s.playerName.trim().toUpperCase() === row.playerName.trim().toUpperCase()
                       );
+                      const isBanned = blacklistedPlayers.includes(row.playerName.trim().toUpperCase());
                       return (
-                        <tr key={row.playerName} className="border-b border-[#E4E4E7] font-body text-sm">
+                        <tr
+                          key={row.playerName}
+                          className={[
+                            "border-b border-[#E4E4E7] font-body text-sm",
+                            isBanned ? "bg-[#FEE2E2]/60" : "",
+                          ].join(" ")}
+                        >
                           <td className="py-2.5 px-3 font-label text-[10px]">#{row.rank}</td>
                           <td className="py-2.5 px-3">
                             <div className="flex items-center gap-2">
@@ -927,6 +958,11 @@ export function RuangKontrolAdmin() {
                                 {av.svg}
                               </svg>
                               <span className="font-title font-extrabold">{row.playerName}</span>
+                              {isBanned && (
+                                <span className="font-label text-[8px] bg-arcade-red text-white px-1.5 py-0.5 rounded border border-[#18181B]">
+                                  BLACKLIST
+                                </span>
+                              )}
                             </div>
                           </td>
                           <td className="py-2.5 px-3 font-mono">{row.totalSolved} / {casesList.length}</td>
@@ -951,11 +987,86 @@ export function RuangKontrolAdmin() {
                           <td className="py-2.5 px-3 font-mono">{row.firstBloods}</td>
                           <td className="py-2.5 px-3 font-mono font-bold text-[#059669]">{row.totalWaktu}</td>
                           <td className="py-2.5 px-3 text-right font-headline text-sm">{row.totalPoints}</td>
+                          <td className="py-2.5 px-3 text-right">
+                            {isBanned ? (
+                              <button
+                                type="button"
+                                onClick={() => void unblacklistPlayer(row.playerName)}
+                                className="px-2.5 py-1 rounded border border-[#18181B] bg-white text-[#18181B] font-label text-[8px] cursor-pointer hover:bg-victory-mint"
+                              >
+                                UNBAN
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => void blacklistPlayer(row.playerName)}
+                                className="px-2.5 py-1 rounded border border-[#18181B] bg-arcade-red text-white font-label text-[8px] cursor-pointer hover:opacity-90"
+                              >
+                                BLACKLIST
+                              </button>
+                            )}
+                          </td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
+              </div>
+            )}
+          </section>
+
+          {/* 6. KELOLA BLACKLIST USER */}
+          <section className="arcade-box bg-[#FFFBEB] p-6 flex flex-col gap-4 border-l-8 border-l-[#EF4444]">
+            <div>
+              <h2 className="font-headline text-base text-[#18181B]">
+                BLACKLIST USER ({blacklistedPlayers.length})
+              </h2>
+              <p className="font-body text-sm font-bold text-[#52525B] mt-1">
+                User yang masuk blacklist tidak bisa membuka atau mengirim flag pada soal mana pun.
+              </p>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void blacklistPlayer(blacklistInput);
+              }}
+              className="flex flex-wrap gap-2"
+            >
+              <input
+                type="text"
+                value={blacklistInput}
+                onChange={(e) => setBlacklistInput(e.target.value)}
+                placeholder="Ketik nama detektif yang mau diblacklist..."
+                className="flex-1 min-w-[220px] font-mono text-sm bg-white border-2 border-[#18181B] px-3.5 py-2"
+              />
+              <button
+                type="submit"
+                className="arcade-btn-3d bg-arcade-red text-white px-4 py-2 font-label text-[10px] cursor-pointer"
+              >
+                + BLACKLIST USER
+              </button>
+            </form>
+            {blacklistedPlayers.length === 0 ? (
+              <p className="font-body text-xs font-bold text-[#71717A]">
+                Belum ada user di daftar blacklist.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {blacklistedPlayers.map((name) => (
+                  <div
+                    key={name}
+                    className="flex items-center gap-2 bg-white border-2 border-[#18181B] rounded-lg px-3 py-1.5"
+                  >
+                    <span className="font-mono text-xs font-bold text-arcade-red">{name}</span>
+                    <button
+                      type="button"
+                      onClick={() => void unblacklistPlayer(name)}
+                      className="px-2 py-0.5 rounded border border-[#18181B] bg-victory-mint text-[#18181B] font-label text-[8px] cursor-pointer"
+                    >
+                      CABUT
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
           </section>
