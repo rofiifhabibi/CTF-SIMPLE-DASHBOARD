@@ -206,14 +206,24 @@ function buildLeaderboard(solves: SolveRecord[]): LeaderboardEntry[] {
 }
 
 function publicPayload(state: ArenaState, isAdmin = false) {
+  const visibleCases = isAdmin
+    ? state.cases
+    : state.cases
+        .filter((c) => c.wave === state.activeWave)
+        .map((c) => ({
+          ...c,
+          clue: c.showClue === false ? undefined : c.clue,
+          briefingPiksel: c.showStory === false ? [] : c.briefingPiksel,
+        }));
+
   return {
     activeWave: state.activeWave,
-    waves: state.waves,
+    ...(isAdmin ? { waves: state.waves } : {}),
     finalWave: state.finalWave,
     waveStartedAt: state.waveStartedAt,
     solves: state.solves,
     closedCases: state.closedCases,
-    cases: state.cases,
+    cases: visibleCases,
     leaderboard: buildLeaderboard(state.solves),
     ...(isAdmin
       ? {
@@ -224,8 +234,15 @@ function publicPayload(state: ArenaState, isAdmin = false) {
 }
 
 export async function loader({ request }: { request: Request }) {
-  const state = await readState();
   const isAdmin = await requireAdmin(request);
+  const secFetchDest = request.headers.get("sec-fetch-dest");
+  const hasClientHeader = request.headers.get("x-arena-client") === "1";
+
+  if (!isAdmin && (secFetchDest === "document" || !hasClientHeader)) {
+    return new Response("Not found", { status: 404 });
+  }
+
+  const state = await readState();
   return json(publicPayload(state, isAdmin));
 }
 

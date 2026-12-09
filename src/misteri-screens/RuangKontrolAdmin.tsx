@@ -176,7 +176,10 @@ export function RuangKontrolAdmin() {
     let cancelled = false;
     async function pollState() {
       try {
-        const res = await fetch("/api/arena-state", { cache: "no-store" });
+        const res = await fetch("/api/arena-state", {
+          cache: "no-store",
+          headers: { "X-Arena-Client": "1" },
+        });
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as {
           activeWave?: number;
