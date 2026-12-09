@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AVATARS } from "./avatars";
 import { CASES as DEFAULT_CASES, type CaseAttachment, type CaseItem } from "./cases-data";
 
 interface SolveRecord {
@@ -101,6 +102,7 @@ export function RuangKontrolAdmin() {
   const prevSolveCountRef = useRef<number | null>(null);
 
   const [formModal, setFormModal] = useState<CaseFormState | null>(null);
+  const [leaderboardModalOpen, setLeaderboardModalOpen] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [savingForm, setSavingForm] = useState(false);
 
@@ -607,6 +609,13 @@ export function RuangKontrolAdmin() {
             </span>
             <button
               type="button"
+              onClick={() => setLeaderboardModalOpen(true)}
+              className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-3.5 py-1.5 font-label text-[9px] cursor-pointer"
+            >
+              PAPAN PERINGKAT ({leaderboard.length})
+            </button>
+            <button
+              type="button"
               onClick={() => void handleLogout()}
               className="arcade-btn-3d bg-arcade-red text-white px-3 py-1.5 font-label text-[9px] cursor-pointer"
             >
@@ -867,9 +876,18 @@ export function RuangKontrolAdmin() {
 
           {/* 5. PAPAN RANKING DETEKTIF */}
           <section className="arcade-box bg-white p-6 flex flex-col gap-4">
-            <h2 className="font-headline text-base text-[#18181B]">
-              PAPAN RANKING DETEKTIF ({leaderboard.length} PESERTA)
-            </h2>
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <h2 className="font-headline text-base text-[#18181B]">
+                PAPAN RANKING DETEKTIF ({leaderboard.length} PESERTA)
+              </h2>
+              <button
+                type="button"
+                onClick={() => setLeaderboardModalOpen(true)}
+                className="arcade-btn-3d bg-arcade-yellow text-[#18181B] px-3.5 py-1.5 font-label text-[9px] cursor-pointer"
+              >
+                LIHAT PERINGKAT LENGKAP →
+              </button>
+            </div>
             {leaderboard.length === 0 ? (
               <p className="font-body text-sm text-[#71717A]">Belum ada peserta yang menyelesaikan kasus.</p>
             ) : (
@@ -880,22 +898,59 @@ export function RuangKontrolAdmin() {
                       <th className="py-2 px-3">RANK</th>
                       <th className="py-2 px-3">DETEKTIF</th>
                       <th className="py-2 px-3">KASUS</th>
+                      <th className="py-2 px-3">DETAIL SOLVE</th>
                       <th className="py-2 px-3">FB</th>
                       <th className="py-2 px-3">WAKTU</th>
                       <th className="py-2 px-3 text-right">POIN</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {leaderboard.map((row) => (
-                      <tr key={row.playerName} className="border-b border-[#E4E4E7] font-body text-sm">
-                        <td className="py-2.5 px-3 font-label text-[10px]">#{row.rank}</td>
-                        <td className="py-2.5 px-3 font-title font-extrabold">{row.playerName}</td>
-                        <td className="py-2.5 px-3 font-mono">{row.totalSolved} / {casesList.length}</td>
-                        <td className="py-2.5 px-3 font-mono">{row.firstBloods}</td>
-                        <td className="py-2.5 px-3 font-mono font-bold text-[#059669]">{row.totalWaktu}</td>
-                        <td className="py-2.5 px-3 text-right font-headline text-sm">{row.totalPoints}</td>
-                      </tr>
-                    ))}
+                    {leaderboard.map((row) => {
+                      const av = AVATARS.find((a) => a.name === row.avatarName) ?? AVATARS[3];
+                      const playerSolves = solves.filter(
+                        (s) => s.playerName.trim().toUpperCase() === row.playerName.trim().toUpperCase()
+                      );
+                      return (
+                        <tr key={row.playerName} className="border-b border-[#E4E4E7] font-body text-sm">
+                          <td className="py-2.5 px-3 font-label text-[10px]">#{row.rank}</td>
+                          <td className="py-2.5 px-3">
+                            <div className="flex items-center gap-2">
+                              <svg
+                                className="w-7 h-7 shrink-0 border border-[#18181B] rounded bg-white"
+                                viewBox="0 0 16 16"
+                                fill="none"
+                                aria-hidden="true"
+                              >
+                                {av.svg}
+                              </svg>
+                              <span className="font-title font-extrabold">{row.playerName}</span>
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 font-mono">{row.totalSolved} / {casesList.length}</td>
+                          <td className="py-2.5 px-3">
+                            <div className="flex flex-wrap gap-1">
+                              {playerSolves.map((s) => (
+                                <span
+                                  key={`${row.playerName}-${s.caseId}`}
+                                  className={[
+                                    "font-label text-[8px] px-1.5 py-0.5 rounded border border-[#18181B]",
+                                    s.isFirstBlood
+                                      ? "bg-arcade-red text-white"
+                                      : "bg-victory-mint text-[#18181B]",
+                                  ].join(" ")}
+                                >
+                                  K{String(s.caseId).padStart(2, "0")}
+                                  {s.isFirstBlood ? "★" : ""}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 font-mono">{row.firstBloods}</td>
+                          <td className="py-2.5 px-3 font-mono font-bold text-[#059669]">{row.totalWaktu}</td>
+                          <td className="py-2.5 px-3 text-right font-headline text-sm">{row.totalPoints}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1129,6 +1184,197 @@ export function RuangKontrolAdmin() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* MODAL PAPAN PERINGKAT LENGKAP ADMIN */}
+      {leaderboardModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLeaderboardModalOpen(false);
+          }}
+        >
+          <div className="arcade-modal bg-[#FFFDF7] text-[#18181B] max-w-4xl w-full flex flex-col max-h-[90vh]">
+            <header className="bg-[#18181B] text-white border-b-2 border-[#18181B] px-6 py-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-headline text-sm sm:text-base text-arcade-yellow">
+                  PAPAN PERINGKAT LENGKAP &amp; RIWAYAT SOLVE
+                </h2>
+                <p className="font-body text-xs text-[#D4D4D8] mt-0.5">
+                  {leaderboard.length} peserta • {solves.length} total solve • update otomatis tiap 2 detik
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLeaderboardModalOpen(false)}
+                className="arcade-btn-3d bg-arcade-red text-white px-3 py-1.5 font-label text-xs cursor-pointer shrink-0"
+              >
+                X
+              </button>
+            </header>
+
+            <div className="p-6 overflow-y-auto flex flex-col gap-6">
+              <div>
+                <h3 className="font-title text-sm font-extrabold mb-3">
+                  Klasemen Detektif
+                </h3>
+                {leaderboard.length === 0 ? (
+                  <p className="font-body text-sm text-[#71717A]">
+                    Belum ada peserta yang menyelesaikan kasus.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto border-2 border-[#18181B] rounded-xl bg-white">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b-2 border-[#18181B] bg-[#FAF7F0] font-label text-[9px] text-[#52525B]">
+                          <th className="py-2.5 px-3">RANK</th>
+                          <th className="py-2.5 px-3">DETEKTIF</th>
+                          <th className="py-2.5 px-3">SOLVE</th>
+                          <th className="py-2.5 px-3">KASUS TERPECAHKAN</th>
+                          <th className="py-2.5 px-3">FB</th>
+                          <th className="py-2.5 px-3">WAKTU</th>
+                          <th className="py-2.5 px-3 text-right">POIN</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {leaderboard.map((row) => {
+                          const av = AVATARS.find((a) => a.name === row.avatarName) ?? AVATARS[3];
+                          const playerSolves = solves.filter(
+                            (s) => s.playerName.trim().toUpperCase() === row.playerName.trim().toUpperCase()
+                          );
+                          return (
+                            <tr
+                              key={row.playerName}
+                              className={[
+                                "border-b border-[#E4E4E7] font-body text-sm",
+                                row.rank === 1 ? "bg-[#FFFBEB]" : "",
+                              ].join(" ")}
+                            >
+                              <td className="py-2.5 px-3 font-label text-[10px]">
+                                <span
+                                  className={[
+                                    "inline-block px-2 py-0.5 rounded border border-[#18181B]",
+                                    row.rank === 1
+                                      ? "bg-arcade-yellow text-[#18181B]"
+                                      : row.rank === 2
+                                        ? "bg-[#E2E8F0] text-[#18181B]"
+                                        : row.rank === 3
+                                          ? "bg-[#FED7AA] text-[#18181B]"
+                                          : "bg-white text-[#52525B]",
+                                  ].join(" ")}
+                                >
+                                  #{row.rank}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-3">
+                                <div className="flex items-center gap-2">
+                                  <svg
+                                    className="w-7 h-7 shrink-0 border border-[#18181B] rounded bg-white"
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                    aria-hidden="true"
+                                  >
+                                    {av.svg}
+                                  </svg>
+                                  <div>
+                                    <div className="font-title font-extrabold">{row.playerName}</div>
+                                    <div className="text-[11px] text-[#71717A]">{row.avatarName}</div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-3 font-mono font-bold">
+                                {row.totalSolved} / {casesList.length}
+                              </td>
+                              <td className="py-2.5 px-3">
+                                <div className="flex flex-wrap gap-1">
+                                  {playerSolves.map((s) => (
+                                    <span
+                                      key={`${row.playerName}-m-${s.caseId}`}
+                                      title={`Waktu: ${s.waktu} (+${s.points} pts)`}
+                                      className={[
+                                        "font-label text-[8px] px-1.5 py-0.5 rounded border border-[#18181B]",
+                                        s.isFirstBlood
+                                          ? "bg-arcade-red text-white"
+                                          : "bg-victory-mint text-[#18181B]",
+                                      ].join(" ")}
+                                    >
+                                      K{String(s.caseId).padStart(2, "0")}
+                                      {s.isFirstBlood ? "★" : ""}
+                                    </span>
+                                  ))}
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-3 font-mono font-bold text-arcade-red">
+                                {row.firstBloods > 0 ? `★ ${row.firstBloods}` : "-"}
+                              </td>
+                              <td className="py-2.5 px-3 font-mono font-bold text-[#059669]">
+                                {row.totalWaktu}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-headline text-sm">
+                                {row.totalPoints}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <h3 className="font-title text-sm font-extrabold mb-3">
+                  Riwayat Solve Terbaru ({solves.length})
+                </h3>
+                {solves.length === 0 ? (
+                  <p className="font-body text-sm text-[#71717A]">Belum ada riwayat solve.</p>
+                ) : (
+                  <div className="overflow-x-auto border-2 border-[#18181B] rounded-xl bg-white max-h-64 overflow-y-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b-2 border-[#18181B] bg-[#FAF7F0] font-label text-[9px] text-[#52525B]">
+                          <th className="py-2 px-3">DETEKTIF</th>
+                          <th className="py-2 px-3">KASUS</th>
+                          <th className="py-2 px-3">STATUS</th>
+                          <th className="py-2 px-3">WAKTU</th>
+                          <th className="py-2 px-3 text-right">POIN</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[...solves].reverse().map((s, idx) => {
+                          const cObj = casesList.find((c) => c.id === s.caseId);
+                          return (
+                            <tr key={`${s.playerName}-${s.caseId}-${idx}`} className="border-b border-[#E4E4E7] font-body text-xs">
+                              <td className="py-2 px-3 font-title font-extrabold">{s.playerName}</td>
+                              <td className="py-2 px-3">
+                                <span className="font-mono font-bold">
+                                  {cObj ? `${cObj.stage} • ${cObj.judul}` : `Kasus #${s.caseId}`}
+                                </span>
+                              </td>
+                              <td className="py-2 px-3">
+                                {s.isFirstBlood ? (
+                                  <span className="font-label text-[8px] bg-arcade-red text-white px-2 py-0.5 rounded border border-[#18181B]">
+                                    FIRST BLOOD
+                                  </span>
+                                ) : (
+                                  <span className="font-label text-[8px] bg-victory-mint text-[#18181B] px-2 py-0.5 rounded border border-[#18181B]">
+                                    SOLVED
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2 px-3 font-mono font-bold text-[#059669]">{s.waktu}</td>
+                              <td className="py-2 px-3 text-right font-mono font-bold">+{s.points}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

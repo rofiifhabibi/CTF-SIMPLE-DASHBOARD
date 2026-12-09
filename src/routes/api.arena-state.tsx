@@ -214,9 +214,9 @@ function publicPayload(state: ArenaState, isAdmin = false) {
     solves: state.solves,
     closedCases: state.closedCases,
     cases: state.cases,
+    leaderboard: buildLeaderboard(state.solves),
     ...(isAdmin
       ? {
-          leaderboard: buildLeaderboard(state.solves),
           answers: state.answers,
         }
       : {}),
